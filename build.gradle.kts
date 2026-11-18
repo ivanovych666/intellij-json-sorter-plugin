@@ -112,6 +112,8 @@ intellijPlatform {
     }
 
     pluginVerification {
+        // The plugin ID contains "intellij"; it's already published on the Marketplace, so it can't be changed.
+        freeArgs = listOf("-mute", "TemplateWordInPluginId")
         ides {
             recommended()
         }
@@ -145,7 +147,7 @@ tasks {
     }
 }
 
-val runIcOld by intellijPlatformTesting.runIde.registering {
+intellijPlatformTesting.runIde.register("runIcOld") {
     type = IntelliJPlatformType.IntellijIdea
     version = providers.gradleProperty("pluginSinceBuild")
     plugins {
@@ -153,7 +155,7 @@ val runIcOld by intellijPlatformTesting.runIde.registering {
     }
 }
 
-val runIcCurrent by intellijPlatformTesting.runIde.registering {
+intellijPlatformTesting.runIde.register("runIcCurrent") {
     type = IntelliJPlatformType.IntellijIdea
     version = "LATEST-EAP-SNAPSHOT"
     useInstaller = false
