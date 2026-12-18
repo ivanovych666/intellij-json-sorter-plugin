@@ -1,0 +1,211 @@
+package com.ivanovych666.intellij.plugin.jsonsorter;
+
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public class JSONReaderTest {
+
+    @Test
+    public void parsesEmptyObject() throws Exception {
+        Object result = new JSONReader("{}").read();
+        assertTrue(result instanceof JSONObject);
+        assertTrue(((JSONObject) result).isEmpty());
+    }
+
+    @Test
+    public void parsesEmptyArray() throws Exception {
+        Object result = new JSONReader("[]").read();
+        assertTrue(result instanceof JSONArray);
+        assertTrue(((JSONArray) result).isEmpty());
+    }
+
+    @Test
+    public void parsesFlatObjectWithVariousScalars() throws Exception {
+        String json = "{\"str\":\"hello\",\"int\":42,\"neg\":-7,\"dec\":3.140,\"exp\":1e5,\"bool\":true,\"f\":false,\"n\":null}";
+        JSONObject obj = (JSONObject) new JSONReader(json).read();
+
+        assertEquals(8, obj.size());
+        assertEquals(new JSONTuple("\"str\"", "\"hello\""), obj.get(0));
+        assertEquals(new JSONTuple("\"int\"", "42"), obj.get(1));
+        assertEquals(new JSONTuple("\"neg\"", "-7"), obj.get(2));
+        assertEquals(new JSONTuple("\"dec\"", "3.140"), obj.get(3));
+        assertEquals(new JSONTuple("\"exp\"", "1e5"), obj.get(4));
+        assertEquals(new JSONTuple("\"bool\"", "true"), obj.get(5));
+        assertEquals(new JSONTuple("\"f\"", "false"), obj.get(6));
+        assertEquals(new JSONTuple("\"n\"", "null"), obj.get(7));
+    }
+
+    @Test
+    public void parsesNestedObjectsAndArrays() throws Exception {
+        String json = " { \n\t \"arr\" : [ 1 , { \"b\" : 2 , \"a\" : [ ] } ] \r\n } ";
+        JSONObject root = (JSONObject) new JSONReader(json).read();
+
+        assertEquals(1, root.size());
+        assertEquals("\"arr\"", root.get(0).key());
+
+        JSONArray arr = (JSONArray) root.get(0).value();
+        assertEquals(2, arr.size());
+        assertEquals("1", arr.get(0));
+
+        JSONObject inner = (JSONObject) arr.get(1);
+        assertEquals(2, inner.size());
+        assertEquals("\"b\"", inner.get(0).key());
+        assertEquals("2", inner.get(0).value());
+        assertEquals("\"a\"", inner.get(1).key());
+        assertTrue(inner.get(1).value() instanceof JSONArray);
+        assertTrue(((JSONArray) inner.get(1).value()).isEmpty());
+    }
+
+    @Test
+    public void parsesRootArray() throws Exception {
+        JSONArray arr = (JSONArray) new JSONReader("[{\"b\":1,\"a\":2},\"x\",true]").read();
+        assertEquals(3, arr.size());
+        assertTrue(arr.get(0) instanceof JSONObject);
+        assertEquals("\"x\"", arr.get(1));
+        assertEquals("true", arr.get(2));
+    }
+
+    @Test
+    public void parsesEscapedStringsAndQuotes() throws Exception {
+        // Includes escaped quote at start of value (issue #1), escaped backslash before closing quote, unicode escape
+        String json = "{\"\\\"k\":\"\\\"start\",\"path\":\"C:\\\\\",\"uni\":\"\\u0041\"}";
+        JSONObject obj = (JSONObject) new JSONReader(json).read();
+
+        assertEquals(3, obj.size());
+        assertEquals("\"\\\"k\"", obj.get(0).key());
+        assertEquals("\"\\\"start\"", obj.get(0).value());
+        assertEquals("\"path\"", obj.get(1).key());
+        assertEquals("\"C:\\\\\"", obj.get(1).value());
+        assertEquals("\"uni\"", obj.get(2).key());
+        assertEquals("\"\\u0041\"", obj.get(2).value());
+    }
+
+    @Test
+    public void parsesEmptyStringKeyAndValue() throws Exception {
+        JSONObject obj = (JSONObject) new JSONReader("{\"\":\"\"}").read();
+        assertEquals(1, obj.size());
+        assertEquals("\"\"", obj.get(0).key());
+        assertEquals("\"\"", obj.get(0).value());
+    }
+
+    @Test
+    public void preservesDuplicateKeys() throws Exception {
+        JSONObject obj = (JSONObject) new JSONReader("{\"a\":1,\"b\":2,\"a\":3}").read();
+        assertEquals(3, obj.size());
+        assertEquals(new JSONTuple("\"a\"", "1"), obj.get(0));
+        assertEquals(new JSONTuple("\"b\"", "2"), obj.get(1));
+        assertEquals(new JSONTuple("\"a\"", "3"), obj.get(2));
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnTrailingCommaInObject() throws Exception {
+        new JSONReader("{\"a\":1,}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnTrailingCommaInArray() throws Exception {
+        new JSONReader("[1,2,]").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnEmptyInput() throws Exception {
+        new JSONReader("").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnWhitespaceOnlyInput() throws Exception {
+        new JSONReader("   \n\t  ").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnUnexpectedTrailingContent() throws Exception {
+        new JSONReader("{\"a\":1} extra").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnUnclosedObject() throws Exception {
+        new JSONReader("{\"a\":1").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnUnclosedArray() throws Exception {
+        new JSONReader("[1, 2").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnUnclosedString() throws Exception {
+        new JSONReader("{\"a\":\"unterminated}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnMissingColon() throws Exception {
+        new JSONReader("{\"a\" 1}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnRawNewlineInString() throws Exception {
+        new JSONReader("{\"a\":\"line1\nline2\"}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnRawCarriageReturnInString() throws Exception {
+        new JSONReader("{\"a\":\"line1\rline2\"}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnNonStringObjectKey() throws Exception {
+        new JSONReader("{a:1}").read();
+    }
+
+    @Test(expected = Exception.class)
+    public void failsOnUtf8Bom() throws Exception {
+        new JSONReader("\uFEFF{\"a\":1}").read();
+    }
+
+    @Test
+    public void detectsCompactFormat() {
+        JSONFormat format = new JSONReader("{\"b\":1,\"a\":2}").getFormat();
+        assertEquals("", format.indent);
+        assertEquals("\n", format.newLine);
+        assertFalse(format.finalNewLine);
+    }
+
+    @Test
+    public void detectsSpaceIndentLfAndFinalNewLine() {
+        JSONFormat format = new JSONReader("{\n  \"b\": 1,\n  \"a\": 2\n}\n").getFormat();
+        assertEquals("  ", format.indent);
+        assertEquals("\n", format.newLine);
+        assertTrue(format.finalNewLine);
+    }
+
+    @Test
+    public void detectsTabIndentCrlfWithoutFinalNewLine() {
+        JSONFormat format = new JSONReader("{\r\n\t\"b\": 1,\r\n\t\"a\": 2\r\n}").getFormat();
+        assertEquals("\t", format.indent);
+        assertEquals("\r\n", format.newLine);
+        assertFalse(format.finalNewLine);
+    }
+
+    @Test
+    public void detectsCrNewLineAndFourSpaceIndent() {
+        JSONFormat format = new JSONReader("{\r    \"a\": 1\r}\r").getFormat();
+        assertEquals("    ", format.indent);
+        assertEquals("\r", format.newLine);
+        assertTrue(format.finalNewLine);
+    }
+
+    @Test
+    public void detectsFinalNewLineWithTrailingSpaces() {
+        JSONFormat format = new JSONReader("{\n  \"a\": 1\n}\n  ").getFormat();
+        assertTrue(format.finalNewLine);
+    }
+
+    @Test
+    public void detectsEmptyIndentForMultilineUnindentedJson() {
+        JSONFormat format = new JSONReader("{\n\"b\":1,\n\"a\":2\n}").getFormat();
+        assertEquals("", format.indent);
+        assertEquals("\n", format.newLine);
+        assertFalse(format.finalNewLine);
+    }
+}

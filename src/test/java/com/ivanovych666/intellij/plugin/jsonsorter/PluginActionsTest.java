@@ -1,0 +1,192 @@
+package com.ivanovych666.intellij.plugin.jsonsorter;
+
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.actionSystem.DataContext;
+import com.intellij.openapi.actionSystem.IdeActions;
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
+import com.intellij.openapi.fileEditor.FileDocumentManager;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiFile;
+import com.intellij.testFramework.PsiTestUtil;
+import com.intellij.testFramework.TestActionEvent;
+import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+public class PluginActionsTest extends BasePlatformTestCase {
+
+    public void testGroupUsesBackgroundUpdateThread() {
+        assertEquals(ActionUpdateThread.BGT, new JSONSorterGroup().getActionUpdateThread());
+    }
+
+    public void testGroupVisibilityForJsonAndNonJsonFiles() {
+        PsiFile jsonFile = myFixture.configureByText("data.json", "{\"b\":1,\"a\":2}");
+        PsiFile txtFile = myFixture.configureByText("notes.txt", "hello");
+
+        JSONSorterGroup group = new JSONSorterGroup();
+
+        AnActionEvent jsonEvent = TestActionEvent.createTestEvent(
+                group,
+                SimpleDataContext.builder()
+                        .add(CommonDataKeys.PROJECT, getProject())
+                        .add(CommonDataKeys.VIRTUAL_FILE, jsonFile.getVirtualFile())
+                        .build()
+        );
+        group.update(jsonEvent);
+        assertTrue(jsonEvent.getPresentation().isEnabledAndVisible());
+
+        AnActionEvent txtEvent = TestActionEvent.createTestEvent(
+                group,
+                SimpleDataContext.builder()
+                        .add(CommonDataKeys.PROJECT, getProject())
+                        .add(CommonDataKeys.VIRTUAL_FILE, txtFile.getVirtualFile())
+                        .build()
+        );
+        group.update(txtEvent);
+        assertFalse(txtEvent.getPresentation().isEnabledAndVisible());
+    }
+
+    public void testGroupVisibilityForDirectories() {
+        myFixture.addFileToProject("withJson/nested/a.json", "{\"b\":1,\"a\":2}");
+        myFixture.addFileToProject("noJson/readme.txt", "hello");
+
+        VirtualFile withJsonDir = myFixture.findFileInTempDir("withJson");
+        VirtualFile noJsonDir = myFixture.findFileInTempDir("noJson");
+        assertNotNull(withJsonDir);
+        assertNotNull(noJsonDir);
+
+        JSONSorterGroup group = new JSONSorterGroup();
+
+        AnActionEvent visibleEvent = TestActionEvent.createTestEvent(
+                group,
+                SimpleDataContext.builder()
+                        .add(CommonDataKeys.PROJECT, getProject())
+                        .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{withJsonDir})
+                        .build()
+        );
+        group.update(visibleEvent);
+        assertTrue(visibleEvent.getPresentation().isEnabledAndVisible());
+
+        AnActionEvent hiddenEvent = TestActionEvent.createTestEvent(
+                group,
+                SimpleDataContext.builder()
+                        .add(CommonDataKeys.PROJECT, getProject())
+                        .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{noJsonDir})
+                        .build()
+        );
+        group.update(hiddenEvent);
+        assertFalse(hiddenEvent.getPresentation().isEnabledAndVisible());
+    }
+
+    public void testEditorSortAndUndo() {
+        String original = "{\n  \"c\": 3,\n  \"a\": 1,\n  \"b\": 2\n}";
+        String sorted = "{\n  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3\n}";
+        PsiFile file = myFixture.configureByText("sample.json", original);
+
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.EDITOR, myFixture.getEditor())
+                .add(CommonDataKeys.VIRTUAL_FILE, file.getVirtualFile())
+                .build();
+
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
+        myFixture.checkResult(sorted);
+
+        myFixture.performEditorAction(IdeActions.ACTION_UNDO);
+        myFixture.checkResult(original);
+    }
+
+    public void testEditorSortInvalidJsonLeavesDocumentUnchanged() {
+        String invalid = "{ \"b\": 1, \"a\": }";
+        PsiFile file = myFixture.configureByText("broken.json", invalid);
+
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.EDITOR, myFixture.getEditor())
+                .add(CommonDataKeys.VIRTUAL_FILE, file.getVirtualFile())
+                .build();
+
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
+        myFixture.checkResult(invalid);
+    }
+
+    public void testProjectViewSortRecursivelyAndSkipsExcludedUnlessSelected() {
+        PsiFile first = myFixture.addFileToProject("root/first.json", "{\"item10\":1,\"item2\":2,\"item1\":3}");
+        PsiFile nested = myFixture.addFileToProject("root/sub/nested.json", "{\"b\":1,\"a\":2}");
+        PsiFile excluded = myFixture.addFileToProject("root/excluded/skip.json", "{\"b\":1,\"a\":2}");
+        PsiFile textFile = myFixture.addFileToProject("root/note.txt", "{\"b\":1,\"a\":2}");
+
+        VirtualFile rootDir = myFixture.findFileInTempDir("root");
+        VirtualFile excludedDir = myFixture.findFileInTempDir("root/excluded");
+        assertNotNull(rootDir);
+        assertNotNull(excludedDir);
+
+        PsiTestUtil.addExcludedRoot(getModule(), excludedDir);
+        try {
+            NaturalSort action = new NaturalSort();
+            DataContext rootContext = SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, getProject())
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{rootDir})
+                    .build();
+
+            action.actionPerformed(TestActionEvent.createTestEvent(action, rootContext));
+
+            FileDocumentManager fdm = FileDocumentManager.getInstance();
+            assertEquals("{\"item1\":3,\"item2\":2,\"item10\":1}", fdm.getDocument(first.getVirtualFile()).getText());
+            assertEquals("{\"a\":2,\"b\":1}", fdm.getDocument(nested.getVirtualFile()).getText());
+            assertEquals("{\"b\":1,\"a\":2}", fdm.getDocument(excluded.getVirtualFile()).getText());
+            assertEquals("{\"b\":1,\"a\":2}", fdm.getDocument(textFile.getVirtualFile()).getText());
+
+            // Selecting the excluded directory directly sorts JSON files inside it
+            DataContext excludedContext = SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, getProject())
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{excludedDir})
+                    .build();
+
+            action.actionPerformed(TestActionEvent.createTestEvent(action, excludedContext));
+            assertEquals("{\"a\":2,\"b\":1}", fdm.getDocument(excluded.getVirtualFile()).getText());
+        } finally {
+            PsiTestUtil.removeExcludedRoot(getModule(), excludedDir);
+        }
+    }
+
+    public void testDataContextUtilsSelectionModes() {
+        PsiFile a = myFixture.addFileToProject("sel/a.json", "{}");
+        PsiFile b = myFixture.addFileToProject("sel/b.json", "{}");
+        myFixture.addFileToProject("sel/c.txt", "text");
+        VirtualFile dir = myFixture.findFileInTempDir("sel");
+        assertNotNull(dir);
+
+        DataContext arrayContext = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{dir})
+                .build();
+
+        VirtualFile[] all = new DataContextUtils(arrayContext).getSelectedJsonFiles(false);
+        Set<String> names = Arrays.stream(all).map(VirtualFile::getName).collect(Collectors.toSet());
+        assertEquals(Set.of("a.json", "b.json"), names);
+
+        VirtualFile[] firstOnly = new DataContextUtils(arrayContext).getSelectedJsonFiles(true);
+        assertEquals(1, firstOnly.length);
+
+        DataContext singleFileContext = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.VIRTUAL_FILE, a.getVirtualFile())
+                .build();
+        VirtualFile[] single = new DataContextUtils(singleFileContext).getSelectedJsonFiles(false);
+        assertEquals(1, single.length);
+        assertEquals(a.getVirtualFile(), single[0]);
+        assertNotNull(b);
+
+        DataContext emptyContext = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .build();
+        assertEquals(0, new DataContextUtils(emptyContext).getSelectedJsonFiles(false).length);
+    }
+}
