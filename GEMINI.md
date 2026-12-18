@@ -67,7 +67,6 @@ Keep these in mind when modifying existing code or writing tests:
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 - **CI gaps:**
   - `.github/workflows/` is not present in this repository.
-  - `qodana.yml` still targets `jetbrains/qodana-jvm-community:2024.3` while `platformVersion` is `2026.1`.
 
 ## Testing
 
