@@ -14,7 +14,7 @@ Use the Gradle wrapper (`./gradlew` or `gradlew.bat` on Windows):
 - `./gradlew runIcCurrent` — launch the latest IntelliJ IDEA EAP snapshot with the plugin installed
 - `./gradlew runIcOld` — launch the oldest supported IDE (`pluginSinceBuild`) with the plugin
 - `./gradlew verifyPlugin` — run JetBrains Plugin Verifier against recommended IDEs (compatibility check)
-- `./gradlew check` — tests + Kover coverage report. There are currently no tests in `src/test`.
+- `./gradlew check` — tests (JUnit 4 + `BasePlatformTestCase` under `src/test/`) + Kover coverage report.
 
 The same tasks exist as IDE run configurations in `.idea/runConfigurations/` and `.run/`.
 

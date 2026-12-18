@@ -15,7 +15,7 @@ Use the Gradle wrapper (`./gradlew` or `gradlew.bat` on Windows):
 
 - `./gradlew buildPlugin` — build the plugin ZIP into `build/distributions/`
 - `./gradlew verifyPlugin` — run JetBrains Plugin Verifier against recommended IDEs (`TemplateWordInPluginId` is muted in `build.gradle.kts` because the published ID cannot be changed)
-- `./gradlew check` — run tests + Kover XML coverage report (no tests exist yet under `src/test/`)
+- `./gradlew check` — run tests under `src/test/` + Kover XML coverage report
 - `./gradlew runIcCurrent` — launch the latest IntelliJ IDEA EAP snapshot with the plugin installed
 - `./gradlew runIcOld` — launch the oldest supported IDE (`pluginSinceBuild`) with the plugin
 
@@ -65,10 +65,18 @@ Keep these in mind when modifying existing code or writing tests:
   - `AbstractSort` has unused wildcard imports and calls `getEditor()` twice in the editor path.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
-- **Testing & CI gaps:**
-  - Tests now live under `src/test/` (JUnit 4 + `BasePlatformTestCase`), covering `JSONReader`, `JSONWriter`, all 8 sort comparators, and plugin actions.
+- **CI gaps:**
   - `.github/workflows/` is not present in this repository.
   - `qodana.yml` still targets `jetbrains/qodana-jvm-community:2024.3` while `platformVersion` is `2026.1`.
+
+## Testing
+
+JUnit 4 and `BasePlatformTestCase` tests live under `src/test/java/com/ivanovych666/intellij/plugin/jsonsorter/`:
+
+- `JSONReaderTest` — parser, format detection, error cases, and GitHub issue #1 regression test.
+- `JSONWriterTest` — formatting, recursive sorting, scalar/duplicate preservation, and GitHub issues #4 and #8 regression tests.
+- `SortComparatorsTest` — all 8 sort comparators, `NaturalSort.normalize()`, `ActionUpdateThread.BGT`, and issue #4 across all modes.
+- `PluginActionsTest` — `JSONSorterGroup` visibility, editor sort + undo, invalid JSON handling, Project View recursion/excluded dirs, and `DataContextUtils`.
 
 ## Releases & Compatibility
 
