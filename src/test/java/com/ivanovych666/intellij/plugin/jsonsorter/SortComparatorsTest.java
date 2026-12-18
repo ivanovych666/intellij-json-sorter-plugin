@@ -124,6 +124,32 @@ public class SortComparatorsTest {
     }
 
     @Test
+    public void shorterPrefixKeysSortedProperlyAcrossAllModes() throws Exception {
+        // Regression test for GitHub issue #4 across all forward and reverse sort actions
+        String input = "{\"Add aaaa\":\"1\",\"Add bbbb\":\"2\",\"Add zzzz\":\"3\",\"Add\":\"4\"}";
+        String expectedAsc = "{\"Add\":\"4\",\"Add aaaa\":\"1\",\"Add bbbb\":\"2\",\"Add zzzz\":\"3\"}";
+        String expectedDesc = "{\"Add zzzz\":\"3\",\"Add bbbb\":\"2\",\"Add aaaa\":\"1\",\"Add\":\"4\"}";
+
+        for (AbstractSort action : List.of(
+                new AlphabeticalSort(),
+                new AlphabeticalCiSort(),
+                new NaturalSort(),
+                new NaturalCiSort()
+        )) {
+            assertEquals(action.getClass().getSimpleName(), expectedAsc, sortJson(action, input));
+        }
+
+        for (AbstractSort action : List.of(
+                new AlphabeticalReverseSort(),
+                new AlphabeticalReverseCiSort(),
+                new NaturalReverseSort(),
+                new NaturalReverseCiSort()
+        )) {
+            assertEquals(action.getClass().getSimpleName(), expectedDesc, sortJson(action, input));
+        }
+    }
+
+    @Test
     public void allSortActionsUseBackgroundUpdateThread() {
         List<AbstractSort> actions = List.of(
                 new AlphabeticalSort(),

@@ -43,7 +43,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 Keep these in mind when modifying existing code or writing tests:
 
 - **Formatting bugs:**
-  - `JSONWriter.write()` formats empty `{}` and `[]` across two lines (`{\n}`, `[\n]`) when `indent` is non-empty.
+  - `JSONWriter.write()` formats empty `{}` and `[]` across three lines with a blank line inside (`{\n\n  }`, `[\n\n  ]`) when `indent` is non-empty.
   - Multi-line JSON without indentation (e.g., `{\n"b":1,\n"a":2\n}`) has an empty `indent` and gets collapsed to a single line.
   - `JSONReader.getFormat()` uses `[\n\r]+([\t ]+)`, which can pick up whitespace from a blank line instead of the real indent.
 - **Null-safety & undo:**
@@ -52,7 +52,7 @@ Keep these in mind when modifying existing code or writing tests:
   - Bulk Project View sorting calls `WriteCommandAction.runWriteCommandAction` per file instead of wrapping all updates into a single undoable command.
   - `projectAction()` iterates directories synchronously on the EDT; `documentAction()` commits PSI even though parsing operates solely on `Document` text.
 - **Parser & comparator edge cases:**
-  - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are accepted and silently removed.
+  - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
   - UTF-8 BOM (`\uFEFF`) and comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
   - `JSONWriter`'s comparator strips quotes but does not unescape JSON string escapes (e.g., `\u0061`).
@@ -63,8 +63,10 @@ Keep these in mind when modifying existing code or writing tests:
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
   - `DataContextUtils.isJson()` uses `toLowerCase()` without `Locale.ROOT`.
   - `AbstractSort` has unused wildcard imports and calls `getEditor()` twice in the editor path.
+- **Known missing feature (open issue):**
+  - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 - **Testing & CI gaps:**
-  - `src/test/` does not exist yet despite JUnit, `opentest4j`, `testFramework(TestFrameworkType.Platform)`, Kover, and `codecov.yml` being configured.
+  - Tests now live under `src/test/` (JUnit 4 + `BasePlatformTestCase`), covering `JSONReader`, `JSONWriter`, all 8 sort comparators, and plugin actions.
   - `.github/workflows/` is not present in this repository.
   - `qodana.yml` still targets `jetbrains/qodana-jvm-community:2024.3` while `platformVersion` is `2026.1`.
 

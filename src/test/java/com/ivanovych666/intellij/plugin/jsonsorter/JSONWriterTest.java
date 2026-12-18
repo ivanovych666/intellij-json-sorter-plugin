@@ -54,9 +54,17 @@ public class JSONWriterTest {
 
     @Test
     public void comparesShorterPrefixKeysWithoutQuotes() throws Exception {
-        // Issue #4: with quotes included, '"' (34) < '-' (45) so "a" and "a-b" could be misordered
-        String input = "{\"a-b\":1,\"a\":2,\"a!\":3}";
-        assertEquals("{\"a\":2,\"a!\":3,\"a-b\":1}", sortAndWrite(input, String::compareTo));
+        // Issue #4: with quotes included, '"' (34) > ' ' (32), so shorter prefix keys were sorted after longer ones
+        String input = "{\"Add aaaa\":\"1\",\"Add bbbb\":\"2\",\"Add zzzz\":\"3\",\"Add\":\"4\"}";
+        String expected = "{\"Add\":\"4\",\"Add aaaa\":\"1\",\"Add bbbb\":\"2\",\"Add zzzz\":\"3\"}";
+        assertEquals(expected, sortAndWrite(input, String::compareTo));
+    }
+
+    @Test
+    public void doesNotReorderArrayElementsForIssue8() throws Exception {
+        // Regression test for GitHub issue #8: plugin sorts object keys only, never array element order
+        String input = "[{\"_id\":\"AD\"},{\"_id\":\"AT\"},{\"_id\":\"IT\"},{\"_id\":\"BE\"}]";
+        assertEquals(input, sortAndWrite(input, String::compareTo));
     }
 
     @Test

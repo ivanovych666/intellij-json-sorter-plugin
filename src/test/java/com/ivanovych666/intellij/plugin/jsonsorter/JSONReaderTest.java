@@ -82,6 +82,28 @@ public class JSONReaderTest {
     }
 
     @Test
+    public void parsesIssue1EscapedDoubleQuotesAtStart() throws Exception {
+        // Regression test for GitHub issue #1: escaped quotes at the start of keys and values
+        String json = """
+                {
+                  "a": [],
+                  "b": {
+                    "\\" breaking test": "\\"  hard test",
+                    "\\" and you failed": "sorry"
+                  }
+                }""";
+        JSONObject root = (JSONObject) new JSONReader(json).read();
+        assertEquals(2, root.size());
+
+        JSONObject nested = (JSONObject) root.get(1).value();
+        assertEquals(2, nested.size());
+        assertEquals("\"\\\" breaking test\"", nested.get(0).key());
+        assertEquals("\"\\\"  hard test\"", nested.get(0).value());
+        assertEquals("\"\\\" and you failed\"", nested.get(1).key());
+        assertEquals("\"sorry\"", nested.get(1).value());
+    }
+
+    @Test
     public void parsesEmptyStringKeyAndValue() throws Exception {
         JSONObject obj = (JSONObject) new JSONReader("{\"\":\"\"}").read();
         assertEquals(1, obj.size());
