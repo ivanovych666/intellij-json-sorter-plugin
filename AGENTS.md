@@ -43,6 +43,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
   - `JSONReader.getFormat()` detects `indent`, `newLine`, `finalNewLine`, `multiline` and a leading UTF-8 BOM (`bom`) into `JSONFormat`; the reader skips a leading BOM and the writer restores it.
+  - By design the plugin sorts, it does not validate: `JSONReader.readValueAny()` accepts any non-delimiter token as a scalar value (e.g. `tru`, `NaN`, `1.2.3`) and keeps it verbatim.
   - By design the plugin never decodes or changes keys and values: keys are compared exactly as written in the source (only the surrounding quotes are stripped), so escape sequences such as `\u0061` or `\"` are compared as plain text, not as the characters they denote.
   - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (`multiline` decides whether line breaks are written; empty `indent` means no indentation and no space after `:`).
 
@@ -51,9 +52,10 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 Keep these in mind when modifying existing code or writing tests:
 
 - **Parser & comparator edge cases:**
-  - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
+  - Trailing commas are rejected, but only as a side effect: `type` is not refreshed after `readChar(',')` in `readValueObject()` / `readValueArray()`, so the loop expects another key/value and fails. Keep this in mind if you touch that loop.
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
-  - Comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
+  - Comments (JSONC/JSON5) are not supported.
+  - Deeply nested JSON can trigger `StackOverflowError` due to recursion.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 
