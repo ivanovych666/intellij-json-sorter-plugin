@@ -2,6 +2,17 @@
 
 # JSON Sorter
 
+## [2.2.0] - 2026-12-22
+
+- Fixed natural sort of numbers longer than 20 digits (digit runs are now compared as numbers of any length).
+- Fixed pretty-printed output of empty objects and arrays (`{}` and `[]` no longer get a blank line inside).
+- Fixed multi-line JSON without indentation being collapsed into a single line.
+- Fixed indent detection when the file contains whitespace-only lines.
+- Added support for a leading UTF-8 BOM (it is now preserved).
+- Sorting several files from the Project tool window can now be undone in a single step.
+- Searching for JSON files in selected directories no longer blocks the UI.
+- Fixed possible errors for files without a document and when no project is available.
+
 ## [2.1.6] - 2026-07-21
 
 - Fixed issue #22 (Compatibility with the IntelliJ 2026.2+)
