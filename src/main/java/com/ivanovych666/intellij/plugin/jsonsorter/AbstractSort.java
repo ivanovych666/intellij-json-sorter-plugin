@@ -1,10 +1,14 @@
 package com.ivanovych666.intellij.plugin.jsonsorter;
 
 import com.intellij.openapi.actionSystem.*;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
+import com.intellij.openapi.progress.ProgressIndicator;
+import com.intellij.openapi.progress.ProgressManager;
+import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.*;
@@ -42,15 +46,26 @@ public abstract class AbstractSort extends AnAction {
     }
 
     private void projectAction(@NotNull DataContextUtils dataContextUtils) {
+        Project project = dataContextUtils.getProject();
+        VirtualFile[] selectedFiles = dataContextUtils.getVirtualFileArray();
+        // Directory traversal can be slow, so it runs under a cancellable progress instead of freezing the EDT
+        VirtualFile[] jsonFiles = ProgressManager.getInstance().run(
+                new Task.WithResult<VirtualFile[], RuntimeException>(project, "Searching for JSON Files", true) {
+                    @Override
+                    protected VirtualFile[] compute(@NotNull ProgressIndicator indicator) {
+                        return ReadAction.compute(() -> dataContextUtils.findJsonFiles(project, selectedFiles, false));
+                    }
+                });
+
         FileDocumentManager fileDocumentManager = FileDocumentManager.getInstance();
         List<Document> documents = new ArrayList<>();
-        for (VirtualFile file : dataContextUtils.getSelectedJsonFiles(false)) {
+        for (VirtualFile file : jsonFiles) {
             Document document = fileDocumentManager.getDocument(file);
             if (document != null) {
                 documents.add(document);
             }
         }
-        sortDocuments(dataContextUtils.getProject(), documents);
+        sortDocuments(project, documents);
     }
 
     private void editorAction(@NotNull DataContextUtils dataContextUtils) {

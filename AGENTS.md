@@ -49,7 +49,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 Keep these in mind when modifying existing code or writing tests:
 
 - **Null-safety & undo:**
-  - `projectAction()` iterates directories synchronously on the EDT; `sortDocuments()` commits PSI even though parsing operates solely on `Document` text.
+  - `sortDocuments()` commits PSI even though parsing operates solely on `Document` text.
 - **Parser & comparator edge cases:**
   - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).

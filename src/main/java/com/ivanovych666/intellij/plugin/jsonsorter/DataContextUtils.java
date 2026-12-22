@@ -33,8 +33,15 @@ public class DataContextUtils {
         if (project == null) {
             return new VirtualFile[0];
         }
+        return findJsonFiles(project, getVirtualFileArray(), returnFirst);
+    }
+
+    /**
+     * Finds JSON files among {@code selectedFiles} and under selected directories. Does not touch the
+     * {@link DataContext}, so it can run in a background read action.
+     */
+    public VirtualFile @NotNull [] findJsonFiles(@NotNull Project project, VirtualFile @NotNull [] selectedFiles, boolean returnFirst) {
         ProjectFileIndex projectFileIndex = ProjectFileIndex.getInstance(project);
-        VirtualFile[] selectedFiles = getVirtualFileArray();
         ArrayList<VirtualFile> list = new ArrayList<>();
 
         for (VirtualFile selectedFile : selectedFiles) {
@@ -66,7 +73,7 @@ public class DataContextUtils {
         return list.toArray(new VirtualFile[0]);
     }
 
-    private VirtualFile @NotNull [] getVirtualFileArray() {
+    public VirtualFile @NotNull [] getVirtualFileArray() {
         VirtualFile[] virtualFileArray = CommonDataKeys.VIRTUAL_FILE_ARRAY.getData(dataContext);
         if (virtualFileArray == null) {
             VirtualFile virtualFile = CommonDataKeys.VIRTUAL_FILE.getData(dataContext);
