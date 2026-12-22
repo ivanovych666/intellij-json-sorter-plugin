@@ -180,9 +180,21 @@ public class JSONReaderTest {
         new JSONReader("{a:1}").read();
     }
 
+    @Test
+    public void readsJsonWithLeadingUtf8Bom() throws Exception {
+        JSONReader reader = new JSONReader("\uFEFF{\"a\":1}");
+        assertEquals(1, ((JSONObject) reader.read()).size());
+        assertTrue(reader.getFormat().bom);
+    }
+
+    @Test
+    public void detectsNoBomWhenAbsent() {
+        assertFalse(new JSONReader("{\"a\":1}").getFormat().bom);
+    }
+
     @Test(expected = Exception.class)
-    public void failsOnUtf8Bom() throws Exception {
-        new JSONReader("\uFEFF{\"a\":1}").read();
+    public void failsOnBomInsideContent() throws Exception {
+        new JSONReader("{\uFEFF\"a\":1}").read();
     }
 
     @Test

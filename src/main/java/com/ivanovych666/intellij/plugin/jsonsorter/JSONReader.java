@@ -7,6 +7,8 @@ import java.util.regex.Pattern;
 
 class JSONReader {
 
+    private static final String BOM = "\uFEFF";
+
     private final String input;
     private int index;
     private final int length;
@@ -18,6 +20,9 @@ class JSONReader {
     }
 
     Object read() throws Exception {
+        if (input.startsWith(BOM)) {
+            index = BOM.length();
+        }
         skipWhitespaces();
         Object value = readValue();
 
@@ -30,6 +35,7 @@ class JSONReader {
 
     JSONFormat getFormat() {
         JSONFormat format = new JSONFormat();
+        format.bom = input.startsWith(BOM);
 
         Pattern indentPattern = Pattern.compile("[\n\r]+([\t ]+)(?=\\S)");
         Matcher indentMatcher = indentPattern.matcher(input);

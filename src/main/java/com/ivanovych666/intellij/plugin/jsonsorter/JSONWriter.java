@@ -7,6 +7,7 @@ class JSONWriter extends JSONFormat {
     private final Comparator<JSONTuple> comparator;
     private final String indent;
     private final String newLine;
+    private final String prefix;
     private final String finalNewLine;
     private final String space;
 
@@ -25,11 +26,12 @@ class JSONWriter extends JSONFormat {
         this.newLine = format.multiline ? format.newLine : "";
         this.space = format.indent.isEmpty() ? "" : " ";
 
+        this.prefix = format.bom ? "\uFEFF" : "";
         this.finalNewLine = format.finalNewLine ? format.newLine : "";
     }
 
     String write(Object value) {
-        StringBuilder stringBuilder = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder(prefix);
         write(stringBuilder, value, "");
         return stringBuilder.append(finalNewLine).toString();
     }

@@ -94,6 +94,11 @@ public class JSONWriterTest {
     }
 
     @Test
+    public void preservesLeadingUtf8Bom() throws Exception {
+        assertEquals("\uFEFF{\"a\":1,\"b\":2}", sortAndWrite("\uFEFF{\"b\":2,\"a\":1}", String::compareTo));
+    }
+
+    @Test
     public void writesRootScalar() throws Exception {
         assertEquals("42", sortAndWrite("42", String::compareTo));
         assertEquals("\"hello\"", sortAndWrite("\"hello\"", String::compareTo));

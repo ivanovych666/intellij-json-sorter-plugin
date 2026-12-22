@@ -42,7 +42,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
   - Adding a sort mode requires a subclass of `AbstractSort` supplying `Comparator<String>` plus an `<action>` entry in `src/main/resources/META-INF/plugin.xml`.
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
-  - `JSONReader.getFormat()` detects `indent`, `newLine`, and `finalNewLine` into `JSONFormat`.
+  - `JSONReader.getFormat()` detects `indent`, `newLine`, `finalNewLine`, `multiline` and a leading UTF-8 BOM (`bom`) into `JSONFormat`; the reader skips a leading BOM and the writer restores it.
   - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (`multiline` decides whether line breaks are written; empty `indent` means no indentation and no space after `:`).
 
 ## Known Issues & Caveats
@@ -52,7 +52,7 @@ Keep these in mind when modifying existing code or writing tests:
 - **Parser & comparator edge cases:**
   - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
-  - UTF-8 BOM (`\uFEFF`) and comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
+  - Comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
   - `JSONWriter`'s comparator strips quotes but does not unescape JSON string escapes (e.g., `\u0061`).
 - **Code cleanup opportunities:**
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
