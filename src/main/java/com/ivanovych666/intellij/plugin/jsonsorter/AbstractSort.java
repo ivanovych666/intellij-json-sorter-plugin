@@ -52,7 +52,8 @@ public abstract class AbstractSort extends AnAction {
                 new Task.WithResult<VirtualFile[], RuntimeException>(project, "Searching for JSON Files", true) {
                     @Override
                     protected VirtualFile[] compute(@NotNull ProgressIndicator indicator) {
-                        return ReadAction.compute(() -> dataContextUtils.findJsonFiles(project, selectedFiles, false));
+                        return ReadAction.nonBlocking(() -> dataContextUtils.findJsonFiles(project, selectedFiles, false))
+                                .executeSynchronously();
                     }
                 });
 

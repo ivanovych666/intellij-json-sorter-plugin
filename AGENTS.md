@@ -56,8 +56,6 @@ Keep these in mind when modifying existing code or writing tests:
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
   - Comments (JSONC/JSON5) are not supported.
   - Deeply nested JSON can trigger `StackOverflowError` due to recursion.
-- **Deprecated API:**
-  - `AbstractSort.projectAction()` uses `ReadAction.compute(ThrowableComputable)`, which Plugin Verifier reports as deprecated (it delegates to `ReadAction.computeBlocking`). `computeBlocking` may not exist in the oldest supported build (`pluginSinceBuild`), so the replacement must be checked against it; `ReadAction.nonBlocking(...).executeSynchronously()` is a candidate that exists in all versions.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 
