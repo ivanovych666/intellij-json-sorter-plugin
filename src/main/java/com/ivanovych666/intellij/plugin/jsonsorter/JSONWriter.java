@@ -2,7 +2,7 @@ package com.ivanovych666.intellij.plugin.jsonsorter;
 
 import java.util.Comparator;
 
-class JSONWriter extends JSONFormat {
+class JSONWriter {
 
     private final Comparator<JSONTuple> comparator;
     private final String indent;
