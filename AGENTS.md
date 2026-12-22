@@ -43,6 +43,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
   - `JSONReader.getFormat()` detects `indent`, `newLine`, `finalNewLine`, `multiline` and a leading UTF-8 BOM (`bom`) into `JSONFormat`; the reader skips a leading BOM and the writer restores it.
+  - By design the plugin never decodes or changes keys and values: keys are compared exactly as written in the source (only the surrounding quotes are stripped), so escape sequences such as `\u0061` or `\"` are compared as plain text, not as the characters they denote.
   - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (`multiline` decides whether line breaks are written; empty `indent` means no indentation and no space after `:`).
 
 ## Known Issues & Caveats
@@ -53,7 +54,6 @@ Keep these in mind when modifying existing code or writing tests:
   - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
   - Comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
-  - `JSONWriter`'s comparator strips quotes but does not unescape JSON string escapes (e.g., `\u0061`).
 - **Code cleanup opportunities:**
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
   - `DataContextUtils.isJson()` uses `toLowerCase()` without `Locale.ROOT`.
