@@ -38,6 +38,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
   - With an active `Editor`, sorts its `Document`; otherwise (Project View), sorts all JSON files under the selected files/directories via `DataContextUtils.getSelectedJsonFiles(false)` (skips excluded directories unless the selected root directory itself is excluded).
   - Rewrites run inside `WriteCommandAction.runWriteCommandAction` (undoable) only when output differs from input.
   - Parse errors are silently ignored (no change).
+  - `NaturalSort` / `NaturalCiSort` compare keys character by character, but runs of digits are compared as numbers of any length: leading zeros are ignored, then the longer run is greater, then digits are compared one by one. Keys that are equal this way (e.g. `a07` and `a7`) keep their input order (stable sort). `NaturalCiSort` only overrides `compareChars` (`toLowerCase(toUpperCase(c))`, like `String.compareToIgnoreCase`), so special characters such as `ß` are not expanded to `ss`.
   - Adding a sort mode requires a subclass of `AbstractSort` supplying `Comparator<String>` plus an `<action>` entry in `src/main/resources/META-INF/plugin.xml`.
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
@@ -53,9 +54,7 @@ Keep these in mind when modifying existing code or writing tests:
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
   - UTF-8 BOM (`\uFEFF`) and comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
   - `JSONWriter`'s comparator strips quotes but does not unescape JSON string escapes (e.g., `\u0061`).
-  - `NaturalSort` / `NaturalCiSort` pad digits to 20 characters (`String.format("%20s", ...)`, breaking for 21+-digit numbers) and recompile `Pattern.compile("\\d+")` on every comparison.
 - **Code cleanup opportunities:**
-  - `NaturalCiSort` duplicates `normalize()` from `NaturalSort` instead of extending it.
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
   - `DataContextUtils.isJson()` uses `toLowerCase()` without `Locale.ROOT`.
   - `AbstractSort` calls `getEditor()` twice in the editor path.
@@ -68,7 +67,7 @@ JUnit 4 and `BasePlatformTestCase` tests live under `src/test/java/com/ivanovych
 
 - `JSONReaderTest` — parser, format detection, error cases, and GitHub issue #1 regression test.
 - `JSONWriterTest` — formatting, recursive sorting, scalar/duplicate preservation, and GitHub issues #4 and #8 regression tests.
-- `SortComparatorsTest` — all 8 sort comparators, `NaturalSort.normalize()`, `ActionUpdateThread.BGT`, and issue #4 across all modes.
+- `SortComparatorsTest` — all 8 sort comparators, `ActionUpdateThread.BGT`, and issue #4 across all modes.
 - `PluginActionsTest` — `JSONSorterGroup` visibility, editor sort + undo, invalid JSON handling, Project View recursion/excluded dirs, and `DataContextUtils`.
 
 ## Releases & Compatibility

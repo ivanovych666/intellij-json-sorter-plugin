@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 public class SortComparatorsTest {
 
@@ -115,12 +116,56 @@ public class SortComparatorsTest {
     }
 
     @Test
-    public void naturalSortNormalizePadsDigitsToTwentyChars() {
-        NaturalSort action = new NaturalSort();
-        assertEquals("abc", action.normalize("abc"));
-        assertEquals("item00000000000000000002", action.normalize("item2"));
-        assertEquals("v00000000000000000001.00000000000000000010", action.normalize("v1.10"));
-        assertEquals("00000000000000000001", action.normalize("01"));
+    public void naturalSortComparesNumbersLongerThanTwentyDigits() {
+        AbstractSort action = new NaturalSort();
+        assertEquals(
+                List.of("id2", "id999999999999999999999", "id1234567890123456789012"),
+                sortKeys(action, List.of("id1234567890123456789012", "id2", "id999999999999999999999"))
+        );
+    }
+
+    @Test
+    public void naturalSortIgnoresLeadingZerosAndKeepsInputOrderForEqualNumbers() {
+        AbstractSort action = new NaturalSort();
+        assertEquals(0, action.comparator().compare("a007", "a7"));
+        assertEquals(
+                List.of("a007", "a7", "a10"),
+                sortKeys(action, List.of("a10", "a007", "a7"))
+        );
+        assertEquals(
+                List.of("a7", "a007", "a10"),
+                sortKeys(action, List.of("a10", "a7", "a007"))
+        );
+    }
+
+    @Test
+    public void naturalSortComparesDigitsWithNonDigitsByCharacter() {
+        AbstractSort action = new NaturalSort();
+        assertEquals(List.of("a-", "a2", "ab"), sortKeys(action, List.of("ab", "a2", "a-")));
+    }
+
+    @Test
+    public void naturalSortHandlesEmptyStringsAndPrefixes() {
+        AbstractSort action = new NaturalSort();
+        assertEquals(0, action.comparator().compare("", ""));
+        assertEquals(
+                List.of("", "a", "a1", "a2", "a10"),
+                sortKeys(action, List.of("a10", "a1", "", "a2", "a"))
+        );
+    }
+
+    @Test
+    public void caseInsensitiveSortsTreatCaseVariantsAsEqualWithoutExpandingSpecialCharacters() {
+        for (AbstractSort action : List.of(new AlphabeticalCiSort(), new NaturalCiSort())) {
+            String name = action.getClass().getSimpleName();
+            // Greek sigma: small, final and capital forms are the same letter
+            assertEquals(name, 0, action.comparator().compare("\u03C3", "\u03C2"));
+            assertEquals(name, 0, action.comparator().compare("\u03A3", "\u03C2"));
+            // German sharp s: small and capital forms are equal, but it is a single character, not "ss"
+            assertEquals(name, 0, action.comparator().compare("\u00DF", "\u1E9E"));
+            assertTrue(name, action.comparator().compare("\u00DF", "ss") > 0);
+            assertTrue(name, action.comparator().compare("\u00DF", "z") > 0);
+        }
     }
 
     @Test
