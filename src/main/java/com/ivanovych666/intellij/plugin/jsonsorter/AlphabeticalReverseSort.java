@@ -2,10 +2,10 @@ package com.ivanovych666.intellij.plugin.jsonsorter;
 
 import java.util.Comparator;
 
-public class AlphabeticalReverseSort extends AbstractSort {
+public class AlphabeticalReverseSort extends AlphabeticalSort {
 
     public Comparator<String> comparator() {
-        return (String a, String b) -> -a.compareTo(b);
+        return super.comparator().reversed();
     }
 
 }

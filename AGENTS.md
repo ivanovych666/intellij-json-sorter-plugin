@@ -54,7 +54,6 @@ Keep these in mind when modifying existing code or writing tests:
   - UTF-8 BOM (`\uFEFF`) and comments (JSONC/JSON5) are not supported; deeply nested JSON can trigger `StackOverflowError` due to recursion.
   - `JSONWriter`'s comparator strips quotes but does not unescape JSON string escapes (e.g., `\u0061`).
   - `NaturalSort` / `NaturalCiSort` pad digits to 20 characters (`String.format("%20s", ...)`, breaking for 21+-digit numbers) and recompile `Pattern.compile("\\d+")` on every comparison.
-  - Reverse sorters use `-a.compareTo(b)` instead of `Comparator.reverseOrder()` / `b.compareTo(a)`.
 - **Code cleanup opportunities:**
   - `NaturalCiSort` duplicates `normalize()` from `NaturalSort` instead of extending it.
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
