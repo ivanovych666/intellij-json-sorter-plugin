@@ -6,7 +6,11 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.IdeActions;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
+import com.intellij.openapi.command.undo.UndoManager;
+import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
+import com.intellij.openapi.fileEditor.FileEditor;
+import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiFile;
 import com.intellij.testFramework.PsiTestUtil;
@@ -169,6 +173,33 @@ public class PluginActionsTest extends BasePlatformTestCase {
         } finally {
             PsiTestUtil.removeExcludedRoot(getModule(), excludedDir);
         }
+    }
+
+    public void testProjectViewBulkSortIsUndoneInOneStep() {
+        PsiFile first = myFixture.addFileToProject("bulk/first.json", "{\"b\":1,\"a\":2}");
+        PsiFile second = myFixture.addFileToProject("bulk/second.json", "{\"d\":1,\"c\":2}");
+        VirtualFile dir = myFixture.findFileInTempDir("bulk");
+
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{dir})
+                .build();
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
+
+        FileDocumentManager fdm = FileDocumentManager.getInstance();
+        Document firstDoc = fdm.getDocument(first.getVirtualFile());
+        Document secondDoc = fdm.getDocument(second.getVirtualFile());
+        assertEquals("{\"a\":2,\"b\":1}", firstDoc.getText());
+        assertEquals("{\"c\":2,\"d\":1}", secondDoc.getText());
+
+        UndoManager undoManager = UndoManager.getInstance(getProject());
+        FileEditor firstEditor = FileEditorManager.getInstance(getProject()).openFile(first.getVirtualFile(), false)[0];
+        assertTrue(undoManager.isUndoAvailable(firstEditor));
+        undoManager.undo(firstEditor);
+
+        assertEquals("{\"b\":1,\"a\":2}", firstDoc.getText());
+        assertEquals("{\"d\":1,\"c\":2}", secondDoc.getText());
     }
 
     public void testDataContextUtilsSelectionModes() {

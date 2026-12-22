@@ -11,7 +11,11 @@ import com.intellij.psi.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public abstract class AbstractSort extends AnAction {
 
@@ -39,32 +43,39 @@ public abstract class AbstractSort extends AnAction {
 
     private void projectAction(@NotNull DataContextUtils dataContextUtils) {
         FileDocumentManager fileDocumentManager = FileDocumentManager.getInstance();
-        VirtualFile[] files = dataContextUtils.getSelectedJsonFiles(false);
-        for (VirtualFile file : files) {
+        List<Document> documents = new ArrayList<>();
+        for (VirtualFile file : dataContextUtils.getSelectedJsonFiles(false)) {
             Document document = fileDocumentManager.getDocument(file);
             if (document != null) {
-                documentAction(dataContextUtils, document);
+                documents.add(document);
             }
         }
+        sortDocuments(dataContextUtils.getProject(), documents);
     }
 
     private void editorAction(@NotNull DataContextUtils dataContextUtils) {
-        Editor editor = dataContextUtils.getEditor();
-        Document document = editor.getDocument();
-        documentAction(dataContextUtils, document);
+        Document document = dataContextUtils.getEditor().getDocument();
+        sortDocuments(dataContextUtils.getProject(), List.of(document));
     }
 
-    private void documentAction(@NotNull DataContextUtils dataContextUtils, Document document) {
-        Project project = dataContextUtils.getProject();
+    /**
+     * Sorts all documents in a single write command, so one Undo reverts the whole batch.
+     */
+    private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents) {
         PsiDocumentManager psiDocumentManager = PsiDocumentManager.getInstance(project);
-        psiDocumentManager.commitDocument(document);
-        psiDocumentManager.performForCommittedDocument(document, () -> {
-            String text = document.getText();
-            String updatedText = updateContent(text);
+        Map<Document, String> updates = new LinkedHashMap<>();
+        for (Document document : documents) {
+            psiDocumentManager.commitDocument(document);
+            String updatedText = updateContent(document.getText());
             if (updatedText != null) {
-                WriteCommandAction.runWriteCommandAction(project, () -> document.setText(updatedText));
+                updates.put(document, updatedText);
             }
-        });
+        }
+        if (!updates.isEmpty()) {
+            WriteCommandAction.writeCommandAction(project)
+                    .withName("Sort JSON Keys")
+                    .run(() -> updates.forEach(Document::setText));
+        }
     }
 
     private @Nullable String updateContent(String text) {
