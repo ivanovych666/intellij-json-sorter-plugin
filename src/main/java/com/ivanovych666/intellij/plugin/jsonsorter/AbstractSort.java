@@ -28,14 +28,15 @@ public abstract class AbstractSort extends AnAction {
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
         DataContext dataContext = anActionEvent.getDataContext();
         DataContextUtils dataContextUtils = new DataContextUtils(dataContext);
-        if (dataContextUtils.getProject() == null) {
+        Project project = dataContextUtils.getProject();
+        if (project == null) {
             return;
         }
         Editor editor = dataContextUtils.getEditor();
         if (editor == null) {
-            projectAction(dataContextUtils);
+            projectAction(project, dataContextUtils);
         } else {
-            editorAction(dataContextUtils);
+            editorAction(project, editor);
         }
     }
 
@@ -44,8 +45,7 @@ public abstract class AbstractSort extends AnAction {
         return ActionUpdateThread.BGT;
     }
 
-    private void projectAction(@NotNull DataContextUtils dataContextUtils) {
-        Project project = dataContextUtils.getProject();
+    private void projectAction(@NotNull Project project, @NotNull DataContextUtils dataContextUtils) {
         VirtualFile[] selectedFiles = dataContextUtils.getVirtualFileArray();
         // Directory traversal can be slow, so it runs under a cancellable progress instead of freezing the EDT
         VirtualFile[] jsonFiles = ProgressManager.getInstance().run(
@@ -67,9 +67,8 @@ public abstract class AbstractSort extends AnAction {
         sortDocuments(project, documents);
     }
 
-    private void editorAction(@NotNull DataContextUtils dataContextUtils) {
-        Document document = dataContextUtils.getEditor().getDocument();
-        sortDocuments(dataContextUtils.getProject(), List.of(document));
+    private void editorAction(@NotNull Project project, @NotNull Editor editor) {
+        sortDocuments(project, List.of(editor.getDocument()));
     }
 
     /**
