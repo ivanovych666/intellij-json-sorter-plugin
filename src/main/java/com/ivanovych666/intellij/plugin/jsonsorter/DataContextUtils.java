@@ -12,6 +12,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class DataContextUtils {
     private final DataContext dataContext;
@@ -89,6 +90,6 @@ public class DataContextUtils {
     private boolean isJson(@NotNull VirtualFile file) {
         String path = file.getPath();
         FileType type = file.getFileType();
-        return JsonFileType.INSTANCE.equals(type) || path.toLowerCase().endsWith(".json");
+        return JsonFileType.INSTANCE.equals(type) || path.toLowerCase(Locale.ROOT).endsWith(".json");
     }
 }
