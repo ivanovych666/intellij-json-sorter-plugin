@@ -44,6 +44,7 @@ class JSONReader {
         if (newLineFound) {
             format.newLine = newLineMatcher.group();
         }
+        format.multiline = newLinePattern.matcher(input.strip()).find();
 
         Pattern finalNewLinePattern = Pattern.compile("[\n\r][\t ]*$");
         Matcher finalNewLineMatcher = finalNewLinePattern.matcher(input);

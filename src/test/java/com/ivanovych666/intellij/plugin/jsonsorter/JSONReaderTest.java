@@ -235,5 +235,13 @@ public class JSONReaderTest {
         assertEquals("", format.indent);
         assertEquals("\n", format.newLine);
         assertFalse(format.finalNewLine);
+        assertTrue(format.multiline);
+    }
+
+    @Test
+    public void singleLineJsonWithFinalNewLineIsNotMultiline() {
+        JSONFormat format = new JSONReader("{\"b\":1,\"a\":2}\n").getFormat();
+        assertFalse(format.multiline);
+        assertTrue(format.finalNewLine);
     }
 }

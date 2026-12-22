@@ -83,6 +83,18 @@ public class JSONWriterTest {
     }
 
     @Test
+    public void keepsMultilineLayoutWithoutIndentation() throws Exception {
+        String input = "{\n\"b\":1,\n\"a\":[\n2,\n3\n]\n}\n";
+        String expected = "{\n\"a\":[\n2,\n3\n],\n\"b\":1\n}\n";
+        assertEquals(expected, sortAndWrite(input, String::compareTo));
+    }
+
+    @Test
+    public void keepsSingleLineJsonWithFinalNewLineCompact() throws Exception {
+        assertEquals("{\"a\":1,\"b\":2}\n", sortAndWrite("{\"b\":2,\"a\":1}\n", String::compareTo));
+    }
+
+    @Test
     public void writesRootScalar() throws Exception {
         assertEquals("42", sortAndWrite("42", String::compareTo));
         assertEquals("\"hello\"", sortAndWrite("\"hello\"", String::compareTo));

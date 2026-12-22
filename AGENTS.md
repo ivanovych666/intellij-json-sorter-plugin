@@ -42,7 +42,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
   - `JSONReader.getFormat()` detects `indent`, `newLine`, and `finalNewLine` into `JSONFormat`.
-  - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (empty `indent` produces compact output).
+  - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (`multiline` decides whether line breaks are written; empty `indent` means no indentation and no space after `:`).
 
 ## Known Issues & Caveats
 
@@ -50,7 +50,6 @@ Keep these in mind when modifying existing code or writing tests:
 
 - **Formatting bugs:**
   - `JSONWriter.write()` formats empty `{}` and `[]` across three lines with a blank line inside (`{\n\n  }`, `[\n\n  ]`) when `indent` is non-empty.
-  - Multi-line JSON without indentation (e.g., `{\n"b":1,\n"a":2\n}`) has an empty `indent` and gets collapsed to a single line.
 - **Null-safety & undo:**
   - `AbstractSort.projectAction()` does not check `fileDocumentManager.getDocument(file)` for `null` (binary/oversized files can cause NPE).
   - `DataContextUtils.getSelectedJsonFiles()` and `AbstractSort.documentAction()` assume `project != null` (can fail in LightEdit/no-project contexts).

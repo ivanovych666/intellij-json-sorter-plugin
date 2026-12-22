@@ -22,13 +22,8 @@ class JSONWriter extends JSONFormat {
 
         this.indent = format.indent;
 
-        if (!format.indent.isEmpty()) {
-            this.newLine = format.newLine;
-            this.space = " ";
-        } else {
-            this.newLine = "";
-            this.space = "";
-        }
+        this.newLine = format.multiline ? format.newLine : "";
+        this.space = format.indent.isEmpty() ? "" : " ";
 
         this.finalNewLine = format.finalNewLine ? format.newLine : "";
     }
