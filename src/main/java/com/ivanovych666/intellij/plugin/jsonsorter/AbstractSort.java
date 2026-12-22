@@ -11,7 +11,6 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
-import com.intellij.psi.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -77,10 +76,8 @@ public abstract class AbstractSort extends AnAction {
      * Sorts all documents in a single write command, so one Undo reverts the whole batch.
      */
     private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents) {
-        PsiDocumentManager psiDocumentManager = PsiDocumentManager.getInstance(project);
         Map<Document, String> updates = new LinkedHashMap<>();
         for (Document document : documents) {
-            psiDocumentManager.commitDocument(document);
             String updatedText = updateContent(document.getText());
             if (updatedText != null) {
                 updates.put(document, updatedText);

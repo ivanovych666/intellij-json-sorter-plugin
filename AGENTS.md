@@ -48,8 +48,6 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 
 Keep these in mind when modifying existing code or writing tests:
 
-- **Null-safety & undo:**
-  - `sortDocuments()` commits PSI even though parsing operates solely on `Document` text.
 - **Parser & comparator edge cases:**
   - `JSONReader.readValueAny()` accepts arbitrary non-delimiter tokens without validating JSON scalars; trailing commas are rejected (since `type` is not refreshed after `readChar(',')`).
   - Parse failures are silently swallowed in `AbstractSort.updateContent()` (`catch (Exception ignore)`).
@@ -61,7 +59,7 @@ Keep these in mind when modifying existing code or writing tests:
   - `NaturalCiSort` duplicates `normalize()` from `NaturalSort` instead of extending it.
   - `JSONWriter` unnecessarily extends `JSONFormat` while copying its fields into `private final` fields.
   - `DataContextUtils.isJson()` uses `toLowerCase()` without `Locale.ROOT`.
-  - `AbstractSort` has unused wildcard imports and calls `getEditor()` twice in the editor path.
+  - `AbstractSort` calls `getEditor()` twice in the editor path.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 
