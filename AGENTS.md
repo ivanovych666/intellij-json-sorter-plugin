@@ -4,22 +4,25 @@ Guidance for AI coding agents (Claude Code, Gemini, etc.) working in `intellij-j
 
 ## Project Overview
 
-- **Plugin:** JSON Sorter (`com.ivanovych666.intellij.plugin.jsonsorter`), version `2.1.6`. Based on the JetBrains IntelliJ Platform plugin template.
+- **Plugin:** JSON Sorter (`com.ivanovych666.intellij.plugin.jsonsorter`), (current version: `pluginVersion` in `gradle.properties`). Based on the JetBrains IntelliJ Platform plugin template.
 - **Purpose:** IntelliJ Platform plugin that recursively reorders JSON object keys (alphabetical/natural, case-sensitive/insensitive, ascending/descending) from the editor or Project View context menu.
-- **Tech stack:** Pure **Java 21** (JVM toolchain 21; Kotlin Gradle plugin is applied only for the Gradle build, there are no `.kt` files), Gradle `9.6.1`, IntelliJ Platform Gradle Plugin `2.13.1` (2.x), `configuration-cache` and `build cache` enabled.
-- **Compatibility:** `sinceBuild = 243`, open-ended `untilBuild` (commented out in `gradle.properties`), `platformVersion = 2026.1`. Depends on `com.intellij.modules.platform` and `com.intellij.modules.json`.
+- **Tech stack:** Pure **Java 21** (JVM toolchain 21; Kotlin Gradle plugin is applied only for the Gradle build, there are no `.kt` files), Gradle and IntelliJ Platform Gradle Plugin 2.x (versions in `gradle.properties` / `gradle/libs.versions.toml`), `configuration-cache` and `build cache` enabled.
+- **Compatibility:** `pluginSinceBuild`, `platformVersion` and the (currently commented out, i.e. open-ended) `pluginUntilBuild` are set in `gradle.properties`. Depends on `com.intellij.modules.platform` and `com.intellij.modules.json`.
 
 ## Commands
 
 Use the Gradle wrapper (`./gradlew` or `gradlew.bat` on Windows):
 
 - `./gradlew buildPlugin` — build the plugin ZIP into `build/distributions/`
+- `./gradlew test --tests "*JSONReaderTest"` — run a single test class
 - `./gradlew verifyPlugin` — run JetBrains Plugin Verifier against recommended IDEs (`TemplateWordInPluginId` is muted in `build.gradle.kts` because the published ID cannot be changed)
 - `./gradlew check` — run tests (JUnit 4 + `BasePlatformTestCase` under `src/test/`) + Kover XML coverage report
 - `./gradlew runIcCurrent` — launch the latest IntelliJ IDEA EAP snapshot with the plugin installed
 - `./gradlew runIcOld` — launch the oldest supported IDE (`pluginSinceBuild`) with the plugin
 
 The same tasks exist as IDE run configurations in `.idea/runConfigurations/` and `.run/`.
+
+CI: GitHub Actions workflow `.github/workflows/ci.yml` runs `check` and `verifyPlugin` (separate jobs, `ubuntu-latest`, JDK 21) on pushes to `master`/`dev`, pull requests and manual dispatch.
 
 Note: Local signing artifacts live in `signer/` (ignored via `signer/.gitignore`; `signer/sign.sh` hardcodes the plugin version). Never commit keys or certificates.
 
@@ -39,7 +42,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 - **Custom JSON parser/writer (not IntelliJ PSI):**
   - `JSONReader` parses raw text into `JSONObject` (list of `JSONTuple(key, value)`), `JSONArray`, and raw `String` tokens. Keys keep surrounding quotes; keys and scalar values (and duplicate keys) are preserved as original source text, so number/string formatting stays verbatim.
   - `JSONReader.getFormat()` detects `indent`, `newLine`, and `finalNewLine` into `JSONFormat`.
-  - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing) and serializes using `JSONFormat` (empty `indent` produces compact output).
+  - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (empty `indent` produces compact output).
 
 ## Known Issues & Caveats
 
@@ -68,8 +71,6 @@ Keep these in mind when modifying existing code or writing tests:
   - `AbstractSort` has unused wildcard imports and calls `getEditor()` twice in the editor path.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
-- **CI:**
-  - GitHub Actions workflow lives at `.github/workflows/ci.yml` (`check` and `verifyPlugin` jobs on `ubuntu-latest`, JDK 21).
 
 ## Testing
 
