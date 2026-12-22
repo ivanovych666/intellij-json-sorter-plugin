@@ -39,7 +39,9 @@ public abstract class AbstractSort extends AnAction {
         VirtualFile[] files = dataContextUtils.getSelectedJsonFiles(false);
         for (VirtualFile file : files) {
             Document document = fileDocumentManager.getDocument(file);
-            documentAction(dataContextUtils, document);
+            if (document != null) {
+                documentAction(dataContextUtils, document);
+            }
         }
     }
 
