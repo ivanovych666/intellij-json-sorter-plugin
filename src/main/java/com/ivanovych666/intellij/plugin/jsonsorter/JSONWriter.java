@@ -40,6 +40,10 @@ class JSONWriter extends JSONFormat {
         if (value instanceof String) {
             stringBuilder.append((String) value);
         } else if (value instanceof JSONObject list) {
+            if (list.isEmpty()) {
+                stringBuilder.append("{}");
+                return;
+            }
             stringBuilder.append('{').append(newLine);
 
             list.sort(comparator);
@@ -60,6 +64,10 @@ class JSONWriter extends JSONFormat {
 
             stringBuilder.append(newLine).append(parentPad).append('}');
         } else if (value instanceof JSONArray list) {
+            if (list.isEmpty()) {
+                stringBuilder.append("[]");
+                return;
+            }
             stringBuilder.append('[').append(newLine);
 
             for (int i = 0, size = list.size(); i < size; i++) {

@@ -48,8 +48,6 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 
 Keep these in mind when modifying existing code or writing tests:
 
-- **Formatting bugs:**
-  - `JSONWriter.write()` formats empty `{}` and `[]` across three lines with a blank line inside (`{\n\n  }`, `[\n\n  ]`) when `indent` is non-empty.
 - **Null-safety & undo:**
   - `AbstractSort.projectAction()` does not check `fileDocumentManager.getDocument(file)` for `null` (binary/oversized files can cause NPE).
   - `DataContextUtils.getSelectedJsonFiles()` and `AbstractSort.documentAction()` assume `project != null` (can fail in LightEdit/no-project contexts).

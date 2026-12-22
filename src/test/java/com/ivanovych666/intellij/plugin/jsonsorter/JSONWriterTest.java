@@ -75,10 +75,9 @@ public class JSONWriterTest {
     }
 
     @Test
-    public void writesEmptyContainersInPrettyModeCurrentBehavior() throws Exception {
-        // Documents current JSONWriter behavior (known issue: empty {} and [] emit an extra blank line when indent is non-empty)
+    public void writesEmptyContainersInPrettyMode() throws Exception {
         String input = "{\n  \"b\": [],\n  \"a\": {}\n}";
-        String expected = "{\n  \"a\": {\n\n  },\n  \"b\": [\n\n  ]\n}";
+        String expected = "{\n  \"a\": {},\n  \"b\": []\n}";
         assertEquals(expected, sortAndWrite(input, String::compareTo));
     }
 
