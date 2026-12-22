@@ -5,6 +5,8 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileTypes.FileType;
+import com.intellij.openapi.fileTypes.FileTypeManager;
+import com.intellij.openapi.vcs.changes.ChangeListManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.roots.ProjectFileIndex;
 import com.intellij.openapi.vfs.VfsUtilCore;
@@ -42,16 +44,15 @@ public class DataContextUtils {
      * {@link DataContext}, so it can run in a background read action.
      */
     public VirtualFile @NotNull [] findJsonFiles(@NotNull Project project, VirtualFile @NotNull [] selectedFiles, boolean returnFirst) {
-        ProjectFileIndex projectFileIndex = ProjectFileIndex.getInstance(project);
         ArrayList<VirtualFile> list = new ArrayList<>();
 
         for (VirtualFile selectedFile : selectedFiles) {
             if (selectedFile.isDirectory()) {
-                boolean skipIgnored = !projectFileIndex.isExcluded(selectedFile);
+                // Ignored content is skipped, unless the selected directory is itself ignored.
+                boolean skipIgnored = !isIgnored(project, selectedFile);
 
                 VfsUtilCore.iterateChildrenRecursively(selectedFile, file -> {
-                    boolean fileIgnored = projectFileIndex.isExcluded(file);
-                    if (fileIgnored && skipIgnored) {
+                    if (skipIgnored && isIgnored(project, file)) {
                         return false;
                     }
                     return file.isDirectory() || isJson(file);
@@ -85,6 +86,15 @@ public class DataContextUtils {
             }
         }
         return virtualFileArray;
+    }
+
+    /**
+     * Excluded from the project, ignored by the IDE (file type settings) or ignored by VCS (e.g. .gitignore).
+     */
+    private boolean isIgnored(@NotNull Project project, @NotNull VirtualFile file) {
+        return ProjectFileIndex.getInstance(project).isExcluded(file)
+                || FileTypeManager.getInstance().isFileIgnored(file)
+                || ChangeListManager.getInstance(project).isIgnoredFile(file);
     }
 
     private boolean isJson(@NotNull VirtualFile file) {

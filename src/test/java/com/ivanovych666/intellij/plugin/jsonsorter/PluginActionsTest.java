@@ -6,7 +6,9 @@ import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.IdeActions;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
+import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.command.undo.UndoManager;
+import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditor;
@@ -172,6 +174,50 @@ public class PluginActionsTest extends BasePlatformTestCase {
             assertEquals("{\"a\":2,\"b\":1}", fdm.getDocument(excluded.getVirtualFile()).getText());
         } finally {
             PsiTestUtil.removeExcludedRoot(getModule(), excludedDir);
+        }
+    }
+
+    public void testProjectViewSkipsIdeIgnoredFilesUnlessSelected() {
+        String unsorted = "{\"b\":1,\"a\":2}";
+        String sorted = "{\"a\":2,\"b\":1}";
+        PsiFile normal = myFixture.addFileToProject("ign/normal.json", unsorted);
+        PsiFile ignoredFile = myFixture.addFileToProject("ign/skipme.json", unsorted);
+        PsiFile insideIgnoredDir = myFixture.addFileToProject("ign/skipdir/inner.json", unsorted);
+
+        VirtualFile rootDir = myFixture.findFileInTempDir("ign");
+        VirtualFile ignoredDir = myFixture.findFileInTempDir("ign/skipdir");
+
+        FileTypeManager ftm = FileTypeManager.getInstance();
+        String oldIgnored = ftm.getIgnoredFilesList();
+        WriteAction.runAndWait(() -> ftm.setIgnoredFilesList(oldIgnored + ";skipme.json;skipdir"));
+        try {
+            NaturalSort action = new NaturalSort();
+            FileDocumentManager fdm = FileDocumentManager.getInstance();
+
+            // Selecting the parent directory skips ignored file and ignored directory
+            action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, getProject())
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{rootDir})
+                    .build()));
+            assertEquals(sorted, fdm.getDocument(normal.getVirtualFile()).getText());
+            assertEquals(unsorted, fdm.getDocument(ignoredFile.getVirtualFile()).getText());
+            assertEquals(unsorted, fdm.getDocument(insideIgnoredDir.getVirtualFile()).getText());
+
+            // Selecting the ignored file directly sorts it
+            action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, getProject())
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{ignoredFile.getVirtualFile()})
+                    .build()));
+            assertEquals(sorted, fdm.getDocument(ignoredFile.getVirtualFile()).getText());
+
+            // Selecting the ignored directory sorts everything inside it
+            action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.builder()
+                    .add(CommonDataKeys.PROJECT, getProject())
+                    .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{ignoredDir})
+                    .build()));
+            assertEquals(sorted, fdm.getDocument(insideIgnoredDir.getVirtualFile()).getText());
+        } finally {
+            WriteAction.runAndWait(() -> ftm.setIgnoredFilesList(oldIgnored));
         }
     }
 
