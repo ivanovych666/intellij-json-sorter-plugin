@@ -224,6 +224,12 @@ public class JSONReaderTest {
     }
 
     @Test
+    public void ignoresWhitespaceOnlyLinesWhenDetectingIndent() {
+        JSONFormat format = new JSONReader("{\n \t \n    \"a\": 1,\n    \"b\": 2\n}").getFormat();
+        assertEquals("    ", format.indent);
+    }
+
+    @Test
     public void detectsEmptyIndentForMultilineUnindentedJson() {
         JSONFormat format = new JSONReader("{\n\"b\":1,\n\"a\":2\n}").getFormat();
         assertEquals("", format.indent);

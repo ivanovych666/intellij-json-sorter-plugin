@@ -51,7 +51,6 @@ Keep these in mind when modifying existing code or writing tests:
 - **Formatting bugs:**
   - `JSONWriter.write()` formats empty `{}` and `[]` across three lines with a blank line inside (`{\n\n  }`, `[\n\n  ]`) when `indent` is non-empty.
   - Multi-line JSON without indentation (e.g., `{\n"b":1,\n"a":2\n}`) has an empty `indent` and gets collapsed to a single line.
-  - `JSONReader.getFormat()` uses `[\n\r]+([\t ]+)`, which can pick up whitespace from a blank line instead of the real indent.
 - **Null-safety & undo:**
   - `AbstractSort.projectAction()` does not check `fileDocumentManager.getDocument(file)` for `null` (binary/oversized files can cause NPE).
   - `DataContextUtils.getSelectedJsonFiles()` and `AbstractSort.documentAction()` assume `project != null` (can fail in LightEdit/no-project contexts).

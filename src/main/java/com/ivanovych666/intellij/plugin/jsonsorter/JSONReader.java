@@ -31,7 +31,7 @@ class JSONReader {
     JSONFormat getFormat() {
         JSONFormat format = new JSONFormat();
 
-        Pattern indentPattern = Pattern.compile("[\n\r]+([\t ]+)");
+        Pattern indentPattern = Pattern.compile("[\n\r]+([\t ]+)(?=\\S)");
         Matcher indentMatcher = indentPattern.matcher(input);
         boolean indentFound = indentMatcher.find();
         if (indentFound) {
