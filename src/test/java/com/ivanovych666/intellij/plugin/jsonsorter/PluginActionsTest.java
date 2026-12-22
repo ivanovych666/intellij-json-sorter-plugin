@@ -101,6 +101,21 @@ public class PluginActionsTest extends BasePlatformTestCase {
         myFixture.checkResult(original);
     }
 
+    public void testWithoutProjectNothingIsSortedAndNoJsonFilesFound() {
+        String original = "{\"b\":1,\"a\":2}";
+        PsiFile file = myFixture.configureByText("noproject.json", original);
+
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.EDITOR, myFixture.getEditor())
+                .add(CommonDataKeys.VIRTUAL_FILE, file.getVirtualFile())
+                .build();
+
+        assertEquals(0, new DataContextUtils(context).getSelectedJsonFiles(false).length);
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
+        myFixture.checkResult(original);
+    }
+
     public void testEditorSortInvalidJsonLeavesDocumentUnchanged() {
         String invalid = "{ \"b\": 1, \"a\": }";
         PsiFile file = myFixture.configureByText("broken.json", invalid);

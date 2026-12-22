@@ -21,6 +21,9 @@ public abstract class AbstractSort extends AnAction {
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
         DataContext dataContext = anActionEvent.getDataContext();
         DataContextUtils dataContextUtils = new DataContextUtils(dataContext);
+        if (dataContextUtils.getProject() == null) {
+            return;
+        }
         Editor editor = dataContextUtils.getEditor();
         if (editor == null) {
             projectAction(dataContextUtils);

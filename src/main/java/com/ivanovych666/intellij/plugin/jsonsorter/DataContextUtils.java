@@ -30,6 +30,9 @@ public class DataContextUtils {
 
     public VirtualFile @NotNull [] getSelectedJsonFiles(boolean returnFirst) {
         Project project = getProject();
+        if (project == null) {
+            return new VirtualFile[0];
+        }
         ProjectFileIndex projectFileIndex = ProjectFileIndex.getInstance(project);
         VirtualFile[] selectedFiles = getVirtualFileArray();
         ArrayList<VirtualFile> list = new ArrayList<>();

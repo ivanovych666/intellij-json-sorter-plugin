@@ -49,7 +49,6 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
 Keep these in mind when modifying existing code or writing tests:
 
 - **Null-safety & undo:**
-  - `DataContextUtils.getSelectedJsonFiles()` and `AbstractSort.documentAction()` assume `project != null` (can fail in LightEdit/no-project contexts).
   - Bulk Project View sorting calls `WriteCommandAction.runWriteCommandAction` per file instead of wrapping all updates into a single undoable command.
   - `projectAction()` iterates directories synchronously on the EDT; `documentAction()` commits PSI even though parsing operates solely on `Document` text.
 - **Parser & comparator edge cases:**
