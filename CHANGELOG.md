@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- File names in the error notification are now links that open the file at the error position.
+- The error notification now lists all failed files, so the "Show all" dialog is removed.
+
 ## [2.3.0] - 2026-12-23
 
 - **Changed behavior:** with a selection in the editor, sorting may no longer affect the whole file, unlike before. Only the object or array picked by the selection is sorted, and the rest of the file is left as it is. To sort the whole file, clear the selection or select the whole file.

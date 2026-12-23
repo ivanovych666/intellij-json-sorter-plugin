@@ -14,6 +14,7 @@ import com.intellij.openapi.command.undo.UndoManager;
 import com.intellij.openapi.fileTypes.FileTypeManager;
 import com.intellij.openapi.util.io.FileUtilRt;
 import com.intellij.openapi.editor.Document;
+import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
@@ -25,6 +26,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 
 import org.jetbrains.annotations.NotNull;
 
+import javax.swing.event.HyperlinkEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -203,7 +205,25 @@ public class PluginActionsTest extends BasePlatformTestCase {
         assertEquals(1, notifications.size());
         assertEquals(NotificationType.WARNING, notifications.get(0).getType());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.endsWith("broken.json (1:16): Expected value."));
+        assertTrue(content, content.endsWith("broken.json (1:16)</a>: Expected value."));
+    }
+
+    @SuppressWarnings("deprecation")
+    public void testErrorLinkOpensFileAtErrorPosition() {
+        PsiFile broken = myFixture.addFileToProject("link/broken.json", "{\n\t\"a\": }");
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("link");
+
+        Notification notification = notifications.get(0);
+        notification.getListener().hyperlinkUpdate(notification,
+                new HyperlinkEvent(this, HyperlinkEvent.EventType.ACTIVATED, null, "0"));
+
+        Editor editor = FileEditorManager.getInstance(getProject()).getSelectedTextEditor();
+        assertNotNull(editor);
+        assertEquals(broken.getVirtualFile(),
+                FileDocumentManager.getInstance().getFile(editor.getDocument()));
+        assertEquals(8, editor.getCaretModel().getOffset());
     }
 
     public void testProjectViewReportsAllInvalidFilesInOneNotification() {
@@ -218,8 +238,8 @@ public class PluginActionsTest extends BasePlatformTestCase {
                 FileDocumentManager.getInstance().getDocument(valid.getVirtualFile()).getText());
         assertEquals(1, notifications.size());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.contains("first.json (2:8): Expected value."));
-        assertTrue(content, content.contains("second.json (1:4): Expected value."));
+        assertTrue(content, content.contains("first.json (2:8)</a>: Expected value."));
+        assertTrue(content, content.contains("second.json (1:4)</a>: Expected value."));
         assertEmpty(notifications.get(0).getActions());
     }
 
@@ -246,10 +266,10 @@ public class PluginActionsTest extends BasePlatformTestCase {
 
         assertEquals(1, notifications.size());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.endsWith("huge.json: File is too large."));
+        assertTrue(content, content.endsWith("huge.json</a>: File is too large."));
     }
 
-    public void testNotificationListsAtMostFiveFiles() {
+    public void testNotificationListsAllFiles() {
         for (int i = 0; i < 7; i++) {
             myFixture.addFileToProject("many/" + i + ".json", "[1,]");
         }
@@ -259,10 +279,8 @@ public class PluginActionsTest extends BasePlatformTestCase {
 
         assertEquals(1, notifications.size());
         String[] lines = notifications.get(0).getContent().split("<br>");
-        assertEquals(6, lines.length);
-        assertEquals("\u2026and 2 more", lines[5]);
-        assertEquals(1, notifications.get(0).getActions().size());
-        assertEquals("Show all", notifications.get(0).getActions().get(0).getTemplateText());
+        assertEquals(7, lines.length);
+        assertEmpty(notifications.get(0).getActions());
     }
 
     public void testValidAndBlankFilesAreNotReported() {
