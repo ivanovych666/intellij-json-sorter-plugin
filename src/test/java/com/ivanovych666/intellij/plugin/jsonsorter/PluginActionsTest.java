@@ -164,6 +164,7 @@ public class PluginActionsTest extends BasePlatformTestCase {
         String content = notifications.get(0).getContent();
         assertTrue(content, content.contains("first.json (2:8): Expected value."));
         assertTrue(content, content.contains("second.json (1:4): Expected value."));
+        assertEmpty(notifications.get(0).getActions());
     }
 
     public void testNotificationListsAtMostFiveFiles() {
@@ -178,6 +179,8 @@ public class PluginActionsTest extends BasePlatformTestCase {
         String[] lines = notifications.get(0).getContent().split("<br>");
         assertEquals(6, lines.length);
         assertEquals("\u2026and 2 more", lines[5]);
+        assertEquals(1, notifications.get(0).getActions().size());
+        assertEquals("Show all", notifications.get(0).getActions().get(0).getTemplateText());
     }
 
     public void testValidAndBlankFilesAreNotReported() {

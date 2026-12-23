@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- Files that cannot be parsed are now reported in a notification (file, line, column and reason) instead of being skipped silently.
+- Files that cannot be parsed are now reported in a notification (file, line, column and reason) instead of being skipped silently. If there are more than five, "Show all" opens the full list.
 
 ## [2.2.0] - 2026-12-22
 
