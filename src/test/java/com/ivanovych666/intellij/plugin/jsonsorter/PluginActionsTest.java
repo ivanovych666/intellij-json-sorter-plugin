@@ -12,6 +12,7 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.WriteAction;
 import com.intellij.openapi.command.undo.UndoManager;
 import com.intellij.openapi.fileTypes.FileTypeManager;
+import com.intellij.openapi.util.io.FileUtilRt;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditor;
@@ -180,6 +181,17 @@ public class PluginActionsTest extends BasePlatformTestCase {
         String content = notifications.get(0).getContent();
         assertTrue(content, content.contains("nested.json (1:"));
         assertTrue(content, content.endsWith("Nesting is too deep."));
+    }
+
+    public void testFileWithoutDocumentIsReported() {
+        myFixture.addFileToProject("big/huge.json", " ".repeat(FileUtilRt.getUserContentLoadLimit() + 1));
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("big");
+
+        assertEquals(1, notifications.size());
+        String content = notifications.get(0).getContent();
+        assertTrue(content, content.endsWith("huge.json: File is too large."));
     }
 
     public void testNotificationListsAtMostFiveFiles() {

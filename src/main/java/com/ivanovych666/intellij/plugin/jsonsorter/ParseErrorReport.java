@@ -41,8 +41,19 @@ final class ParseErrorReport {
         int line = document.getLineNumber(offset);
         int column = offset - document.getLineStartOffset(line);
         VirtualFile file = FileDocumentManager.getInstance().getFile(document);
-        String path = file == null ? "" : ProjectUtil.calcRelativeToProjectPath(file, project);
+        String path = file == null ? "" : path(file);
         errors.add(path + " (" + (line + 1) + ":" + (column + 1) + "): " + message);
+    }
+
+    /**
+     * Records a failure that has no position, as {@code path: message}.
+     */
+    void add(@NotNull VirtualFile file, String message) {
+        errors.add(path(file) + ": " + message);
+    }
+
+    private String path(@NotNull VirtualFile file) {
+        return ProjectUtil.calcRelativeToProjectPath(file, project);
     }
 
     boolean isEmpty() {

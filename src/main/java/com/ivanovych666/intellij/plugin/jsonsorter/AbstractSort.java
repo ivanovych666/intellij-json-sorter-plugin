@@ -11,6 +11,7 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.SingleRootFileViewProvider;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,25 +60,33 @@ public abstract class AbstractSort extends AnAction {
 
         FileDocumentManager fileDocumentManager = FileDocumentManager.getInstance();
         List<Document> documents = new ArrayList<>();
+        ParseErrorReport errors = new ParseErrorReport(project);
         for (VirtualFile file : jsonFiles) {
+            // For a file over the size limit the IDE gives a truncated read-only document, which must not be sorted
+            if (SingleRootFileViewProvider.isTooLargeForContentLoading(file)) {
+                errors.add(file, "File is too large.");
+                continue;
+            }
             Document document = fileDocumentManager.getDocument(file);
             if (document != null) {
                 documents.add(document);
+            } else {
+                errors.add(file, "Cannot be opened as text.");
             }
         }
-        sortDocuments(project, documents);
+        sortDocuments(project, documents, errors);
     }
 
     private void editorAction(@NotNull Project project, @NotNull Editor editor) {
-        sortDocuments(project, List.of(editor.getDocument()));
+        sortDocuments(project, List.of(editor.getDocument()), new ParseErrorReport(project));
     }
 
     /**
      * Sorts all documents in a single write command, so one Undo reverts the whole batch.
      */
-    private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents) {
+    private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents,
+                               @NotNull ParseErrorReport errors) {
         Map<Document, String> updates = new LinkedHashMap<>();
-        ParseErrorReport errors = new ParseErrorReport(project);
         for (Document document : documents) {
             String updatedText = updateContent(document, errors);
             if (updatedText != null) {
