@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- With a selection in the editor, only the selected object or array is sorted; the rest of the file is left as it is.
+- **Changed behavior:** with a selection in the editor, sorting may no longer affect the whole file, unlike before. Only the object or array picked by the selection is sorted, and the rest of the file is left as it is. To sort the whole file, clear the selection or select the whole file.
 - Files that cannot be parsed are now reported in a notification (file, line, column and reason) instead of being skipped silently. If there are more than five, "Show all" opens the full list.
 - A too deeply nested file is now reported the same way instead of aborting the whole sort.
 - Files that cannot be opened as text (for example, too large) are now listed in the notification too.
