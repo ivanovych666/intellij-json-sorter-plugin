@@ -151,6 +151,15 @@ public class PluginActionsTest extends BasePlatformTestCase {
         assertEquals(1, notifications.size());
     }
 
+    public void testEditorSelectsSortedNodeSoNextSortStaysInIt() {
+        PsiFile file = myFixture.configureByText("again.json",
+                "{\n  \"z\": 1,\n  \"r\": {\n    \"c\": 1,\n    <selection>\"b\": 2</selection>,\n    \"a\": 3\n  }\n}");
+
+        sortEditor(file);
+
+        myFixture.checkResult("{\n  \"z\": 1,\n  \"r\": <selection>{\n    \"a\": 3,\n    \"b\": 2,\n    \"c\": 1\n  }</selection>\n}");
+    }
+
     private void sortEditor(PsiFile file) {
         AlphabeticalSort action = new AlphabeticalSort();
         DataContext context = SimpleDataContext.builder()

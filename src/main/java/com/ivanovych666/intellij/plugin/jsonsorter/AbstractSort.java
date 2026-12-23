@@ -84,15 +84,18 @@ public abstract class AbstractSort extends AnAction {
 
     private void editorAction(@NotNull Project project, @NotNull Editor editor) {
         Caret caret = editor.getCaretModel().getPrimaryCaret();
-        TextRange selection = caret.hasSelection() ? caret.getSelectionRange() : null;
-        sortDocuments(project, List.of(editor.getDocument()), selection, new ParseErrorReport(project));
+        sortDocuments(project, List.of(editor.getDocument()), caret.hasSelection() ? caret : null,
+                new ParseErrorReport(project));
     }
 
     /**
      * Sorts all documents in a single write command, so one Undo reverts the whole batch.
+     *
+     * @param selectedCaret the caret whose selection picks what to sort; {@code null} sorts whole documents
      */
     private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents,
-                               @Nullable TextRange selection, @NotNull ParseErrorReport errors) {
+                               @Nullable Caret selectedCaret, @NotNull ParseErrorReport errors) {
+        TextRange selection = selectedCaret == null ? null : selectedCaret.getSelectionRange();
         Map<Document, Replacement> updates = new LinkedHashMap<>();
         for (Document document : documents) {
             Replacement replacement = updateContent(document, selection, errors);
@@ -103,8 +106,15 @@ public abstract class AbstractSort extends AnAction {
         if (!updates.isEmpty()) {
             WriteCommandAction.writeCommandAction(project)
                     .withName("Sort JSON Keys")
-                    .run(() -> updates.forEach((document, replacement) ->
-                            document.replaceString(replacement.start(), replacement.end(), replacement.text())));
+                    .run(() -> updates.forEach((document, replacement) -> {
+                        document.replaceString(replacement.start(), replacement.end(), replacement.text());
+                        if (selectedCaret != null) {
+                            // Selects what was sorted, so that the next sort stays within it. It is done inside the
+                            // command, otherwise the first Undo would only restore the selection
+                            selectedCaret.setSelection(replacement.start(),
+                                    replacement.start() + replacement.text().length());
+                        }
+                    }));
         }
         if (!errors.isEmpty()) {
             errors.show();
