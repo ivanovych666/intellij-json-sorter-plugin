@@ -37,7 +37,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
   - `AbstractSort` is the base class for all 8 sort actions (`Alphabetical*`, `Natural*`, `*Ci*`, `*Reverse*`). Each sort mode is a tiny subclass that only supplies a `Comparator<String>`.
   - With an active `Editor`, sorts its `Document`; otherwise (Project View), sorts all JSON files under the selected files/directories via `DataContextUtils.getSelectedJsonFiles(false)` (skips excluded directories unless the selected root directory itself is excluded).
   - Rewrites run inside `WriteCommandAction.runWriteCommandAction` (undoable) only when output differs from input.
-  - A file that cannot be parsed is left unchanged and reported as `path (line:column): message`; all failures of one action go into a single balloon (group `JSON Sorter` in `plugin.xml`, at most 5 files listed; beyond that a "Show all" action opens the full list in a dialog). Blank files are skipped silently.
+  - A file that cannot be parsed is left unchanged and reported as `path (line:column): message`; all failures of one action go into a single balloon (group `JSON Sorter` in `plugin.xml`, at most 5 files listed; beyond that a "Show all" action opens the full list in a dialog). Blank files are skipped silently. `AbstractSort.updateContent()` also catches `StackOverflowError` per file, so one too deeply nested file does not abort the whole action.
   - `NaturalSort` / `NaturalCiSort` compare keys character by character, but runs of digits are compared as numbers of any length: leading zeros are ignored, then the longer run is greater, then digits are compared one by one. Keys that are equal this way (e.g. `a07` and `a7`) keep their input order (stable sort). `NaturalCiSort` only overrides `compareChars` (`toLowerCase(toUpperCase(c))`, like `String.compareToIgnoreCase`), so special characters such as `ß` are not expanded to `ss`.
   - Adding a sort mode requires a subclass of `AbstractSort` supplying `Comparator<String>` plus an `<action>` entry in `src/main/resources/META-INF/plugin.xml`.
 - **Custom JSON parser/writer (not IntelliJ PSI):**
@@ -54,7 +54,7 @@ Keep these in mind when modifying existing code or writing tests:
 - **Parser & comparator edge cases:**
   - Trailing commas are rejected, but only as a side effect: `type` is not refreshed after `readChar(',')` in `readValueObject()` / `readValueArray()`, so the loop expects another key/value and fails. Keep this in mind if you touch that loop.
   - Comments (JSONC/JSON5) are not supported.
-  - Deeply nested JSON can trigger `StackOverflowError` due to recursion.
+  - Very deeply nested JSON cannot be sorted, because the reader and writer are recursive; such a file is reported as `Nesting is too deep.`.
 - **Known missing feature (open issue):**
   - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 

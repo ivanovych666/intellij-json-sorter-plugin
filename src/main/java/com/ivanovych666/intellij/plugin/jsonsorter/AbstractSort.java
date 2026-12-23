@@ -104,14 +104,20 @@ public abstract class AbstractSort extends AnAction {
             return null;
         }
         JSONReader reader = new JSONReader(text);
-        Object value;
+        // The reader and the writer are recursive. An overflow fails only this file, not the whole action
         try {
-            value = reader.read();
-        } catch (Exception e) {
-            errors.add(document, reader.getPosition(), e.getMessage());
+            Object value;
+            try {
+                value = reader.read();
+            } catch (Exception e) {
+                errors.add(document, reader.getPosition(), e.getMessage());
+                return null;
+            }
+            String result = new JSONWriter(comparator(), reader.getFormat()).write(value);
+            return text.equals(result) ? null : result;
+        } catch (StackOverflowError e) {
+            errors.add(document, reader.getPosition(), "Nesting is too deep.");
             return null;
         }
-        String result = new JSONWriter(comparator(), reader.getFormat()).write(value);
-        return text.equals(result) ? null : result;
     }
 }

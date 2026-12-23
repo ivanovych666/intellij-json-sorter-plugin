@@ -167,6 +167,21 @@ public class PluginActionsTest extends BasePlatformTestCase {
         assertEmpty(notifications.get(0).getActions());
     }
 
+    public void testTooDeeplyNestedFileDoesNotStopSortingOthers() {
+        PsiFile valid = myFixture.addFileToProject("deep/valid.json", "{\"b\":1,\"a\":2}");
+        myFixture.addFileToProject("deep/nested.json", "[".repeat(100_000) + "]".repeat(100_000));
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("deep");
+
+        assertEquals("{\"a\":2,\"b\":1}",
+                FileDocumentManager.getInstance().getDocument(valid.getVirtualFile()).getText());
+        assertEquals(1, notifications.size());
+        String content = notifications.get(0).getContent();
+        assertTrue(content, content.contains("nested.json (1:"));
+        assertTrue(content, content.endsWith("Nesting is too deep."));
+    }
+
     public void testNotificationListsAtMostFiveFiles() {
         for (int i = 0; i < 7; i++) {
             myFixture.addFileToProject("many/" + i + ".json", "[1,]");
