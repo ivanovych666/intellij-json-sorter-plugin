@@ -77,8 +77,9 @@ public abstract class AbstractSort extends AnAction {
      */
     private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents) {
         Map<Document, String> updates = new LinkedHashMap<>();
+        ParseErrorReport errors = new ParseErrorReport(project);
         for (Document document : documents) {
-            String updatedText = updateContent(document.getText());
+            String updatedText = updateContent(document, errors);
             if (updatedText != null) {
                 updates.put(document, updatedText);
             }
@@ -88,17 +89,29 @@ public abstract class AbstractSort extends AnAction {
                     .withName("Sort JSON Keys")
                     .run(() -> updates.forEach(Document::setText));
         }
+        if (!errors.isEmpty()) {
+            errors.show();
+        }
     }
 
-    private @Nullable String updateContent(String text) {
-        String result = null;
-        try {
-            JSONReader reader = new JSONReader(text);
-            Object value = reader.read();
-            JSONWriter writer = new JSONWriter(comparator(), reader.getFormat());
-            result = writer.write(value);
-        } catch (Exception ignore) {
+    /**
+     * @return the sorted text, or {@code null} if there is nothing to change. A parse failure is added to
+     * {@code errors}.
+     */
+    private @Nullable String updateContent(@NotNull Document document, @NotNull ParseErrorReport errors) {
+        String text = document.getText();
+        if (text.isBlank()) {
+            return null;
         }
+        JSONReader reader = new JSONReader(text);
+        Object value;
+        try {
+            value = reader.read();
+        } catch (Exception e) {
+            errors.add(document, reader.getPosition(), e.getMessage());
+            return null;
+        }
+        String result = new JSONWriter(comparator(), reader.getFormat()).write(value);
         return text.equals(result) ? null : result;
     }
 }

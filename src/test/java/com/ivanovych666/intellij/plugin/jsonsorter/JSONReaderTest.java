@@ -120,6 +120,28 @@ public class JSONReaderTest {
         assertEquals(new JSONTuple("\"a\"", "3"), obj.get(2));
     }
 
+    @Test
+    public void reportsErrorMessageAndPosition() {
+        assertError("{\"a\": }", "Expected value.", 6);
+        assertError("[1,]", "Expected value.", 3);
+        assertError("{\"a\":1} x", "Unexpected content.", 8);
+        assertError("{\"a\" 1}", "Expected `:`.", 5);
+    }
+
+    @Test
+    public void reportsTruncatedInputAtItsEnd() {
+        assertError("{\"a\":1", "Expected `}`.", 6);
+        assertError("[1, 2", "Expected `]`.", 5);
+        assertError("\"abc", "Expected `\"`.", 4);
+    }
+
+    private static void assertError(String input, String message, int position) {
+        JSONReader reader = new JSONReader(input);
+        Exception error = assertThrows(Exception.class, reader::read);
+        assertEquals(message, error.getMessage());
+        assertEquals(position, reader.getPosition());
+    }
+
     @Test(expected = Exception.class)
     public void failsOnTrailingCommaInObject() throws Exception {
         new JSONReader("{\"a\":1,}").read();

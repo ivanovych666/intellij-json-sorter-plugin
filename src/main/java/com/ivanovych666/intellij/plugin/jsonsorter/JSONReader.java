@@ -33,6 +33,13 @@ class JSONReader {
         return value;
     }
 
+    /**
+     * Offset the reader has reached; after a failed {@link #read()}, the offset of the error.
+     */
+    int getPosition() {
+        return index;
+    }
+
     JSONFormat getFormat() {
         JSONFormat format = new JSONFormat();
         format.bom = input.startsWith(BOM);
@@ -171,10 +178,10 @@ class JSONReader {
     }
 
     private void readCharExact(char expected) throws Exception {
-        char c = input.charAt(index++);
-        if (c != expected) {
+        if (index >= length || input.charAt(index) != expected) {
             throw new Exception("Expected `" + expected + "`.");
         }
+        index++;
     }
 
     @NotNull

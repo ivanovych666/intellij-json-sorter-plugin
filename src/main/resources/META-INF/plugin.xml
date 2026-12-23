@@ -2,6 +2,10 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.json</depends>
 
+    <extensions defaultExtensionNs="com.intellij">
+        <notificationGroup id="JSON Sorter" displayType="BALLOON"/>
+    </extensions>
+
     <actions>
         <group id="com.ivanovych666.intellij.plugin.jsonsorter.JSONSorterGroup"
                text="JSON Sorter"

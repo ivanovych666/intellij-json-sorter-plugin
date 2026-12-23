@@ -2,6 +2,10 @@
 
 # JSON Sorter
 
+## [Unreleased]
+
+- Files that cannot be parsed are now reported in a notification (file, line, column and reason) instead of being skipped silently.
+
 ## [2.2.0] - 2026-12-22
 
 - Fixed natural sort of numbers longer than 20 digits (digit runs are now compared as numbers of any length).

@@ -1,5 +1,8 @@
 package com.ivanovych666.intellij.plugin.jsonsorter;
 
+import com.intellij.notification.Notification;
+import com.intellij.notification.NotificationType;
+import com.intellij.notification.Notifications;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
@@ -19,7 +22,11 @@ import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.TestActionEvent;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -133,8 +140,76 @@ public class PluginActionsTest extends BasePlatformTestCase {
                 .add(CommonDataKeys.VIRTUAL_FILE, file.getVirtualFile())
                 .build();
 
+        List<Notification> notifications = collectNotifications();
         action.actionPerformed(TestActionEvent.createTestEvent(action, context));
         myFixture.checkResult(invalid);
+
+        assertEquals(1, notifications.size());
+        assertEquals(NotificationType.WARNING, notifications.get(0).getType());
+        String content = notifications.get(0).getContent();
+        assertTrue(content, content.endsWith("broken.json (1:16): Expected value."));
+    }
+
+    public void testProjectViewReportsAllInvalidFilesInOneNotification() {
+        PsiFile valid = myFixture.addFileToProject("mixed/valid.json", "{\"b\":1,\"a\":2}");
+        myFixture.addFileToProject("mixed/first.json", "{\n  \"a\": }");
+        myFixture.addFileToProject("mixed/second.json", "[1,]");
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("mixed");
+
+        assertEquals("{\"a\":2,\"b\":1}",
+                FileDocumentManager.getInstance().getDocument(valid.getVirtualFile()).getText());
+        assertEquals(1, notifications.size());
+        String content = notifications.get(0).getContent();
+        assertTrue(content, content.contains("first.json (2:8): Expected value."));
+        assertTrue(content, content.contains("second.json (1:4): Expected value."));
+    }
+
+    public void testNotificationListsAtMostFiveFiles() {
+        for (int i = 0; i < 7; i++) {
+            myFixture.addFileToProject("many/" + i + ".json", "[1,]");
+        }
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("many");
+
+        assertEquals(1, notifications.size());
+        String[] lines = notifications.get(0).getContent().split("<br>");
+        assertEquals(6, lines.length);
+        assertEquals("\u2026and 2 more", lines[5]);
+    }
+
+    public void testValidAndBlankFilesAreNotReported() {
+        myFixture.addFileToProject("fine/valid.json", "{\"b\":1,\"a\":2}");
+        myFixture.addFileToProject("fine/empty.json", "");
+        myFixture.addFileToProject("fine/blank.json", " \n ");
+
+        List<Notification> notifications = collectNotifications();
+        sortDirectory("fine");
+
+        assertEmpty(notifications);
+    }
+
+    private List<Notification> collectNotifications() {
+        List<Notification> notifications = new ArrayList<>();
+        getProject().getMessageBus().connect(getTestRootDisposable())
+                .subscribe(Notifications.TOPIC, new Notifications() {
+                    @Override
+                    public void notify(@NotNull Notification notification) {
+                        notifications.add(notification);
+                    }
+                });
+        return notifications;
+    }
+
+    private void sortDirectory(String path) {
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.VIRTUAL_FILE_ARRAY, new VirtualFile[]{myFixture.findFileInTempDir(path)})
+                .build();
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
     }
 
     public void testProjectViewSortRecursivelyAndSkipsExcludedUnlessSelected() {
