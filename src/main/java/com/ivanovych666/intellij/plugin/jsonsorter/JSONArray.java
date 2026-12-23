@@ -1,6 +1,12 @@
 package com.ivanovych666.intellij.plugin.jsonsorter;
 
-import java.util.ArrayList;
+class JSONArray extends JSONNode<Object> {
+    JSONArray(int start) {
+        super(start);
+    }
 
-class JSONArray extends ArrayList<Object> {
+    @Override
+    Object value(int index) {
+        return get(index);
+    }
 }

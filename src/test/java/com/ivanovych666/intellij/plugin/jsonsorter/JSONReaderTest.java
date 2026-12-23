@@ -278,4 +278,35 @@ public class JSONReaderTest {
         assertFalse(format.multiline);
         assertTrue(format.finalNewLine);
     }
+
+    @Test
+    public void recordsNodeAndItemPositions() throws Exception {
+        String json = " { \"a\" : [ 1 , { } ] , \"b\" : 2 } ";
+        JSONObject root = (JSONObject) new JSONReader(json).read();
+
+        assertEquals(json.indexOf('{'), root.start);
+        assertEquals(json.lastIndexOf('}') + 1, root.end);
+        assertEquals(json.indexOf("\"a\""), root.itemStart(0));
+        assertEquals(json.indexOf("\"b\""), root.itemStart(1));
+
+        JSONArray array = (JSONArray) root.get(0).value();
+        assertEquals(json.indexOf('['), array.start);
+        assertEquals(json.indexOf(']') + 1, array.end);
+        assertEquals(json.indexOf('1'), array.itemStart(0));
+        assertEquals(json.indexOf("{ }"), array.itemStart(1));
+
+        JSONObject empty = (JSONObject) array.get(1);
+        assertEquals(json.indexOf("{ }"), empty.start);
+        assertEquals(json.indexOf("{ }") + 3, empty.end);
+        assertTrue(empty.isEmpty());
+    }
+
+    @Test
+    public void recordsPositionsCountingLeadingBom() throws Exception {
+        JSONArray root = (JSONArray) new JSONReader("\uFEFF[1]").read();
+
+        assertEquals(1, root.start);
+        assertEquals(4, root.end);
+        assertEquals(2, root.itemStart(0));
+    }
 }

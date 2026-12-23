@@ -115,6 +115,52 @@ public class PluginActionsTest extends BasePlatformTestCase {
         myFixture.checkResult(original);
     }
 
+    public void testEditorSortsOnlySelectedNodeAndUndo() {
+        String original = "{\n  \"z\": 1,\n  \"rules\": {\n    \"b\": {\"d\": 1, \"c\": 2},\n    \"a\": 2\n  },\n  \"env\": { \"y\": 1, \"x\": 2 }\n}\n";
+        String sorted = "{\n  \"z\": 1,\n  \"rules\": {\n    \"a\": 2,\n    \"b\": {\n      \"c\": 2,\n      \"d\": 1\n    }\n  },\n  \"env\": { \"y\": 1, \"x\": 2 }\n}\n";
+        PsiFile file = myFixture.configureByText("rules.json",
+                original.replace("\"rules\"", "\"<selection>rules</selection>\""));
+
+        sortEditor(file);
+        myFixture.checkResult(sorted);
+
+        // Sorting the already sorted node changes nothing
+        sortEditor(file);
+        myFixture.checkResult(sorted);
+
+        myFixture.performEditorAction(IdeActions.ACTION_UNDO);
+        myFixture.checkResult(original);
+    }
+
+    public void testEditorSortsWholeFileWhenSelectionCoversIt() {
+        PsiFile file = myFixture.configureByText("all.json", "<selection>{\"b\":{\"d\":1,\"c\":2},\"a\":2}</selection>");
+
+        sortEditor(file);
+
+        myFixture.checkResult("{\"a\":2,\"b\":{\"c\":2,\"d\":1}}");
+    }
+
+    public void testEditorSortWithSelectionInInvalidJsonLeavesDocumentUnchanged() {
+        String invalid = "{ \"x\": { \"b\": 1, \"a\": 2 }, }";
+        PsiFile file = myFixture.configureByText("broken.json", invalid.replace("\"x\"", "\"<selection>x</selection>\""));
+
+        List<Notification> notifications = collectNotifications();
+        sortEditor(file);
+
+        myFixture.checkResult(invalid);
+        assertEquals(1, notifications.size());
+    }
+
+    private void sortEditor(PsiFile file) {
+        AlphabeticalSort action = new AlphabeticalSort();
+        DataContext context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, getProject())
+                .add(CommonDataKeys.EDITOR, myFixture.getEditor())
+                .add(CommonDataKeys.VIRTUAL_FILE, file.getVirtualFile())
+                .build();
+        action.actionPerformed(TestActionEvent.createTestEvent(action, context));
+    }
+
     public void testWithoutProjectNothingIsSortedAndNoJsonFilesFound() {
         String original = "{\"b\":1,\"a\":2}";
         PsiFile file = myFixture.configureByText("noproject.json", original);

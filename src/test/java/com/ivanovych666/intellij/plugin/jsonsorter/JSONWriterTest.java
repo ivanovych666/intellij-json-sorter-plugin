@@ -9,7 +9,7 @@ public class JSONWriterTest {
     private String sortAndWrite(String input, java.util.Comparator<String> comparator) throws Exception {
         JSONReader reader = new JSONReader(input);
         Object value = reader.read();
-        return new JSONWriter(comparator, reader.getFormat()).write(value);
+        return new JSONWriter(comparator, reader.getFormat()).writeDocument(value);
     }
 
     @Test
@@ -103,5 +103,32 @@ public class JSONWriterTest {
         assertEquals("42", sortAndWrite("42", String::compareTo));
         assertEquals("\"hello\"", sortAndWrite("\"hello\"", String::compareTo));
         assertEquals("true", sortAndWrite("true", String::compareTo));
+    }
+
+    @Test
+    public void writesNestedNodeWithParentPadding() throws Exception {
+        assertEquals("{\n    \"a\": 2,\n    \"b\": 1\n  }", writeNested("{\n  \"x\": {\n    \"b\": 1,\n    \"a\": 2\n  }\n}\n", "  "));
+        assertEquals("{\r\n\t\t\"a\": 2,\r\n\t\t\"b\": 1\r\n\t}", writeNested("{\r\n\t\"x\": {\r\n\t\t\"b\": 1,\r\n\t\t\"a\": 2\r\n\t}\r\n}", "\t"));
+    }
+
+    @Test
+    public void expandsSingleLineNestedNodeOfMultilineDocument() throws Exception {
+        assertEquals("{\n    \"a\": 2,\n    \"b\": 1\n  }", writeNested("{\n  \"x\": {\"b\": 1, \"a\": 2}\n}", "  "));
+    }
+
+    @Test
+    public void writingDoesNotReorderTheNode() throws Exception {
+        JSONReader reader = new JSONReader("{\"b\":1,\"a\":2}");
+        JSONObject root = (JSONObject) reader.read();
+
+        new JSONWriter(String::compareTo, reader.getFormat()).writeDocument(root);
+
+        assertEquals("\"b\"", root.get(0).key());
+    }
+
+    private String writeNested(String input, String parentPad) throws Exception {
+        JSONReader reader = new JSONReader(input);
+        JSONObject root = (JSONObject) reader.read();
+        return new JSONWriter(String::compareTo, reader.getFormat()).writeFragment(root.get(0).value(), parentPad);
     }
 }

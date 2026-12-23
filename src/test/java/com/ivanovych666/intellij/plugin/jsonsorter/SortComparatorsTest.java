@@ -19,7 +19,7 @@ public class SortComparatorsTest {
 
     private String sortJson(AbstractSort action, String json) throws Exception {
         JSONReader reader = new JSONReader(json);
-        return new JSONWriter(action.comparator(), reader.getFormat()).write(reader.read());
+        return new JSONWriter(action.comparator(), reader.getFormat()).writeDocument(reader.read());
     }
 
     @Test

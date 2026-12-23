@@ -1,6 +1,8 @@
 package com.ivanovych666.intellij.plugin.jsonsorter;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 class JSONWriter {
 
@@ -30,10 +32,21 @@ class JSONWriter {
         this.finalNewLine = format.finalNewLine ? format.newLine : "";
     }
 
-    String write(Object value) {
-        StringBuilder stringBuilder = new StringBuilder(prefix);
-        write(stringBuilder, value, "");
-        return stringBuilder.append(finalNewLine).toString();
+    /**
+     * Writes a whole file: with its BOM and final line break.
+     */
+    String writeDocument(Object value) {
+        return prefix + writeFragment(value, "") + finalNewLine;
+    }
+
+    /**
+     * Writes a node that replaces its source text inside a file: {@code parentPad} is the indentation of the line it
+     * starts on.
+     */
+    String writeFragment(Object value, String parentPad) {
+        StringBuilder stringBuilder = new StringBuilder();
+        write(stringBuilder, value, parentPad);
+        return stringBuilder.toString();
     }
 
     private void write(StringBuilder stringBuilder, Object value, String parentPad) {
@@ -48,13 +61,14 @@ class JSONWriter {
             }
             stringBuilder.append('{').append(newLine);
 
-            list.sort(comparator);
+            List<JSONTuple> sorted = new ArrayList<>(list.items());
+            sorted.sort(comparator);
 
-            for (int i = 0, size = list.size(); i < size; i++) {
+            for (int i = 0, size = sorted.size(); i < size; i++) {
                 if (i > 0) {
                     stringBuilder.append(',').append(newLine);
                 }
-                JSONTuple keyValue = list.get(i);
+                JSONTuple keyValue = sorted.get(i);
 
                 String key = keyValue.key();
                 Object val = keyValue.value();

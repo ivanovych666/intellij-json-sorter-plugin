@@ -3,6 +3,7 @@ package com.ivanovych666.intellij.plugin.jsonsorter;
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.command.WriteCommandAction;
+import com.intellij.openapi.editor.Caret;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
@@ -10,6 +11,7 @@ import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.TextRange;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.SingleRootFileViewProvider;
 import org.jetbrains.annotations.NotNull;
@@ -24,6 +26,9 @@ import java.util.Map;
 public abstract class AbstractSort extends AnAction {
 
     abstract Comparator<String> comparator();
+
+    private record Replacement(int start, int end, String text) {
+    }
 
     @Override
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
@@ -74,29 +79,32 @@ public abstract class AbstractSort extends AnAction {
                 errors.add(file, "Cannot be opened as text.");
             }
         }
-        sortDocuments(project, documents, errors);
+        sortDocuments(project, documents, null, errors);
     }
 
     private void editorAction(@NotNull Project project, @NotNull Editor editor) {
-        sortDocuments(project, List.of(editor.getDocument()), new ParseErrorReport(project));
+        Caret caret = editor.getCaretModel().getPrimaryCaret();
+        TextRange selection = caret.hasSelection() ? caret.getSelectionRange() : null;
+        sortDocuments(project, List.of(editor.getDocument()), selection, new ParseErrorReport(project));
     }
 
     /**
      * Sorts all documents in a single write command, so one Undo reverts the whole batch.
      */
     private void sortDocuments(@NotNull Project project, @NotNull List<Document> documents,
-                               @NotNull ParseErrorReport errors) {
-        Map<Document, String> updates = new LinkedHashMap<>();
+                               @Nullable TextRange selection, @NotNull ParseErrorReport errors) {
+        Map<Document, Replacement> updates = new LinkedHashMap<>();
         for (Document document : documents) {
-            String updatedText = updateContent(document, errors);
-            if (updatedText != null) {
-                updates.put(document, updatedText);
+            Replacement replacement = updateContent(document, selection, errors);
+            if (replacement != null) {
+                updates.put(document, replacement);
             }
         }
         if (!updates.isEmpty()) {
             WriteCommandAction.writeCommandAction(project)
                     .withName("Sort JSON Keys")
-                    .run(() -> updates.forEach(Document::setText));
+                    .run(() -> updates.forEach((document, replacement) ->
+                            document.replaceString(replacement.start(), replacement.end(), replacement.text())));
         }
         if (!errors.isEmpty()) {
             errors.show();
@@ -104,10 +112,13 @@ public abstract class AbstractSort extends AnAction {
     }
 
     /**
-     * @return the sorted text, or {@code null} if there is nothing to change. A parse failure is added to
-     * {@code errors}.
+     * Sorts the node picked by {@code selection}, or the whole text if there is no selection.
+     *
+     * @return the range to replace with its sorted text, or {@code null} if there is nothing to change. A parse
+     * failure is added to {@code errors}.
      */
-    private @Nullable String updateContent(@NotNull Document document, @NotNull ParseErrorReport errors) {
+    private @Nullable Replacement updateContent(@NotNull Document document, @Nullable TextRange selection,
+                                                @NotNull ParseErrorReport errors) {
         String text = document.getText();
         if (text.isBlank()) {
             return null;
@@ -122,11 +133,26 @@ public abstract class AbstractSort extends AnAction {
                 errors.add(document, reader.getPosition(), e.getMessage());
                 return null;
             }
-            String result = new JSONWriter(comparator(), reader.getFormat()).write(value);
-            return text.equals(result) ? null : result;
+            JSONWriter writer = new JSONWriter(comparator(), reader.getFormat());
+            Object target = selection == null ? value
+                    : JSONSelection.find(text, value, selection.getStartOffset(), selection.getEndOffset());
+            Replacement replacement = target != value && target instanceof JSONNode<?> node
+                    ? new Replacement(node.start, node.end, writer.writeFragment(node, lineIndent(text, node.start)))
+                    : new Replacement(0, text.length(), writer.writeDocument(value));
+            boolean unchanged = text.substring(replacement.start(), replacement.end()).equals(replacement.text());
+            return unchanged ? null : replacement;
         } catch (StackOverflowError e) {
             errors.add(document, reader.getPosition(), "Nesting is too deep.");
             return null;
         }
+    }
+
+    private static String lineIndent(@NotNull String text, int offset) {
+        int indentStart = text.lastIndexOf('\n', offset) + 1;
+        int indentEnd = indentStart;
+        while (text.charAt(indentEnd) == ' ' || text.charAt(indentEnd) == '\t') {
+            indentEnd++;
+        }
+        return text.substring(indentStart, indentEnd);
     }
 }

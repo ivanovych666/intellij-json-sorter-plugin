@@ -35,7 +35,7 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
   - Runs `update()` on `ActionUpdateThread.BGT` and is visible only when `DataContextUtils.getSelectedJsonFiles(true)` finds at least one JSON file.
 - **Actions:**
   - `AbstractSort` is the base class for all 8 sort actions (`Alphabetical*`, `Natural*`, `*Ci*`, `*Reverse*`). Each sort mode is a tiny subclass that only supplies a `Comparator<String>`.
-  - With an active `Editor`, sorts its `Document`; otherwise (Project View), sorts all JSON files under the selected files/directories via `DataContextUtils.getSelectedJsonFiles(false)` (skips excluded directories unless the selected root directory itself is excluded).
+  - With an active `Editor`, sorts its `Document`: only the node picked by the primary caret's selection (see `JSONSelection`), or the whole file without a selection; otherwise (Project View), sorts all JSON files under the selected files/directories via `DataContextUtils.getSelectedJsonFiles(false)` (skips excluded directories unless the selected root directory itself is excluded).
   - Rewrites run inside `WriteCommandAction.runWriteCommandAction` (undoable) only when output differs from input.
   - A file that cannot be parsed is left unchanged and reported as `path (line:column): message`; all failures of one action go into a single balloon (group `JSON Sorter` in `plugin.xml`, at most 5 files listed; beyond that a "Show all" action opens the full list in a dialog). Blank files are skipped silently. `AbstractSort.updateContent()` also catches `StackOverflowError` per file, so one too deeply nested file does not abort the whole action.
   - `NaturalSort` / `NaturalCiSort` compare keys character by character, but runs of digits are compared as numbers of any length: leading zeros are ignored, then the longer run is greater, then digits are compared one by one. Keys that are equal this way (e.g. `a07` and `a7`) keep their input order (stable sort). `NaturalCiSort` only overrides `compareChars` (`toLowerCase(toUpperCase(c))`, like `String.compareToIgnoreCase`), so special characters such as `ß` are not expanded to `ss`.
@@ -45,6 +45,8 @@ All Java sources live in `src/main/java/com/ivanovych666/intellij/plugin/jsonsor
   - `JSONReader.getFormat()` detects `indent`, `newLine`, `finalNewLine`, `multiline` and a leading UTF-8 BOM (`bom`) into `JSONFormat`; the reader skips a leading BOM and the writer restores it.
   - By design the plugin sorts, it does not validate: `JSONReader.readValueAny()` accepts any non-delimiter token as a scalar value (e.g. `tru`, `NaN`, `1.2.3`) and keeps it verbatim.
   - By design the plugin never decodes or changes keys and values: keys are compared exactly as written in the source (only the surrounding quotes are stripped), so escape sequences such as `\u0061` or `\"` are compared as plain text, not as the characters they denote.
+  - `JSONObject` / `JSONArray` extend `JSONNode`, which records the node's offsets and its items' offsets.
+  - `JSONSelection` picks the node to sort: the deepest one whose brackets enclose the selection (trimmed of whitespace and commas); if the selection touches exactly one of its items and that item's value is an object or array, the value. Otherwise, or when nothing encloses the selection, the whole file is sorted. A node is written with the whole document's format, so it looks the same as after sorting the whole file.
   - `JSONWriter` recursively sorts `JSONObject` entries (stripping surrounding quotes before comparing; array element order is preserved, only object keys are sorted) and serializes using `JSONFormat` (`multiline` decides whether line breaks are written; empty `indent` means no indentation and no space after `:`).
 
 ## Known Issues & Caveats
@@ -55,8 +57,6 @@ Keep these in mind when modifying existing code or writing tests:
   - Trailing commas are rejected, but only as a side effect: `type` is not refreshed after `readChar(',')` in `readValueObject()` / `readValueArray()`, so the loop expects another key/value and fails. Keep this in mind if you touch that loop.
   - Comments (JSONC/JSON5) are not supported.
   - Very deeply nested JSON cannot be sorted, because the reader and writer are recursive; such a file is reported as `Nesting is too deep.`.
-- **Known missing feature (open issue):**
-  - Sorting only a selected JSON node / selection is not supported — sorting always rewrites the entire file (GitHub issue #9: "Execute on selected node only.").
 
 ## Testing
 
@@ -64,8 +64,9 @@ JUnit 4 and `BasePlatformTestCase` tests live under `src/test/java/com/ivanovych
 
 - `JSONReaderTest` — parser, format detection, error cases, and GitHub issue #1 regression test.
 - `JSONWriterTest` — formatting, recursive sorting, scalar/duplicate preservation, and GitHub issues #4 and #8 regression tests.
+- `JSONSelectionTest` — which node a selection picks.
 - `SortComparatorsTest` — all 8 sort comparators, `ActionUpdateThread.BGT`, and issue #4 across all modes.
-- `PluginActionsTest` — `JSONSorterGroup` visibility, editor sort + undo, invalid JSON handling, Project View recursion/excluded dirs, and `DataContextUtils`.
+- `PluginActionsTest` — `JSONSorterGroup` visibility, editor sort + undo, invalid JSON handling, selected node sort, Project View recursion/excluded dirs, and `DataContextUtils`.
 
 ## Releases & Compatibility
 

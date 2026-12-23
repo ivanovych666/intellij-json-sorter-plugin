@@ -78,14 +78,13 @@ class JSONReader {
     }
 
     private JSONArray readValueArray() throws Exception {
-        JSONArray list = new JSONArray();
+        JSONArray list = new JSONArray(index);
 
         readChar('[');
 
         String type = getType();
         while (!type.equals("arrayEnd")) {
-            Object item = readValue();
-            list.add(item);
+            list.addItem(index, readValue());
             type = getType();
             if (!type.equals("comma")) {
                 break;
@@ -93,23 +92,26 @@ class JSONReader {
             readChar(',');
         }
 
-        readChar(']');
+        readCharExact(']');
+        list.end = index;
+        skipWhitespaces();
 
         return list;
     }
 
     private JSONObject readValueObject() throws Exception {
-        JSONObject list = new JSONObject();
+        JSONObject list = new JSONObject(index);
 
         readChar('{');
 
         String type = getType();
         while (!type.equals("objectEnd")) {
+            int itemStart = index;
             String key = readValueString();
             readChar(':');
             Object val = readValue();
             JSONTuple item = new JSONTuple(key, val);
-            list.add(item);
+            list.addItem(itemStart, item);
             type = getType();
             if (!type.equals("comma")) {
                 break;
@@ -117,7 +119,9 @@ class JSONReader {
             readChar(',');
         }
 
-        readChar('}');
+        readCharExact('}');
+        list.end = index;
+        skipWhitespaces();
 
         return list;
     }
