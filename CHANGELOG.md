@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- File names in the error notification are now links that open the file at the error position.
+- The error notification now has an action for each failed file that opens it at the error position.
 - The error notification now lists all failed files, so the "Show all" dialog is removed.
 
 ## [2.3.0] - 2026-12-23

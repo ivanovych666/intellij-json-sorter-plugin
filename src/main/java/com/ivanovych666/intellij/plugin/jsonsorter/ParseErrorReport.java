@@ -1,6 +1,7 @@
 package com.ivanovych666.intellij.plugin.jsonsorter;
 
 import com.intellij.notification.Notification;
+import com.intellij.notification.NotificationAction;
 import com.intellij.notification.NotificationGroupManager;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.editor.Document;
@@ -13,11 +14,9 @@ import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.event.HyperlinkEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * Collects parse failures of one action and shows them in a single notification.
@@ -30,9 +29,9 @@ final class ParseErrorReport {
     private final List<Failure> errors = new ArrayList<>();
 
     /**
-     * @param file     the file the link opens; {@code null} if there is no file, so no link
+     * @param file     the file the action opens; {@code null} if there is no file, so no action
      * @param offset   where to put the caret; {@code -1} if the failure has no position
-     * @param location the link text
+     * @param location the action text
      */
     private record Failure(@Nullable VirtualFile file, int offset, String location, String message) {
     }
@@ -67,41 +66,30 @@ final class ParseErrorReport {
         return errors.isEmpty();
     }
 
-    // setListener() is deprecated, but notification actions cannot put a link inside the text
-    @SuppressWarnings("deprecation")
     void show() {
+        // Notification content is HTML, so file names and messages are escaped
+        String content = errors.stream()
+                .map(failure -> StringUtil.escapeXmlEntities(failure.location() + ": " + failure.message()))
+                .collect(Collectors.joining("<br>"));
         Notification notification = NotificationGroupManager.getInstance()
                 .getNotificationGroup("JSON Sorter")
-                .createNotification(TITLE, html(), NotificationType.WARNING)
-                .setListener((source, event) -> open(event));
+                .createNotification(TITLE, content, NotificationType.WARNING);
+        for (Failure failure : errors) {
+            if (failure.file() != null) {
+                notification.addAction(openAction(failure.file(), failure.offset(), failure.location()));
+            }
+        }
         notification.notify(project);
     }
 
-    private String html() {
-        // File names and messages are escaped. The link target is the index of the failure
-        return IntStream.range(0, errors.size())
-                .mapToObj(i -> {
-                    Failure failure = errors.get(i);
-                    String location = StringUtil.escapeXmlEntities(failure.location());
-                    if (failure.file() != null) {
-                        location = "<a href=\"" + i + "\">" + location + "</a>";
-                    }
-                    return location + ": " + StringUtil.escapeXmlEntities(failure.message());
-                })
-                .collect(Collectors.joining("<br>"));
-    }
-
-    /**
-     * Opens the file of the clicked link at the position of its failure.
-     */
-    private void open(@NotNull HyperlinkEvent event) {
-        if (event.getEventType() != HyperlinkEvent.EventType.ACTIVATED) {
-            return;
-        }
-        Failure failure = errors.get(Integer.parseInt(event.getDescription()));
-        if (failure.file() == null || !failure.file().isValid()) {
-            return;
-        }
-        new OpenFileDescriptor(project, failure.file(), failure.offset()).navigate(true);
+    private NotificationAction openAction(@NotNull VirtualFile file, int offset, @NotNull String text) {
+        NotificationAction action = NotificationAction.createSimple(text, () -> {
+            if (file.isValid()) {
+                new OpenFileDescriptor(project, file, offset).navigate(true);
+            }
+        });
+        // An underscore in a file name must not be taken for a mnemonic
+        action.getTemplatePresentation().setText(text, false);
+        return action;
     }
 }

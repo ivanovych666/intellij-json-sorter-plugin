@@ -5,6 +5,7 @@ import com.intellij.notification.NotificationType;
 import com.intellij.notification.Notifications;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.IdeActions;
@@ -26,7 +27,6 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 
 import org.jetbrains.annotations.NotNull;
 
-import javax.swing.event.HyperlinkEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -205,19 +205,19 @@ public class PluginActionsTest extends BasePlatformTestCase {
         assertEquals(1, notifications.size());
         assertEquals(NotificationType.WARNING, notifications.get(0).getType());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.endsWith("broken.json (1:16)</a>: Expected value."));
+        assertTrue(content, content.endsWith("broken.json (1:16): Expected value."));
     }
 
-    @SuppressWarnings("deprecation")
-    public void testErrorLinkOpensFileAtErrorPosition() {
-        PsiFile broken = myFixture.addFileToProject("link/broken.json", "{\n\t\"a\": }");
+    public void testErrorActionOpensFileAtErrorPosition() {
+        PsiFile broken = myFixture.addFileToProject("link/broken_file.json", "{\n\t\"a\": }");
 
         List<Notification> notifications = collectNotifications();
         sortDirectory("link");
 
         Notification notification = notifications.get(0);
-        notification.getListener().hyperlinkUpdate(notification,
-                new HyperlinkEvent(this, HyperlinkEvent.EventType.ACTIVATED, null, "0"));
+        AnAction openFile = notification.getActions().get(0);
+        assertTrue(openFile.getTemplateText(), openFile.getTemplateText().endsWith("broken_file.json (2:7)"));
+        Notification.fire(notification, openFile, null);
 
         Editor editor = FileEditorManager.getInstance(getProject()).getSelectedTextEditor();
         assertNotNull(editor);
@@ -238,9 +238,9 @@ public class PluginActionsTest extends BasePlatformTestCase {
                 FileDocumentManager.getInstance().getDocument(valid.getVirtualFile()).getText());
         assertEquals(1, notifications.size());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.contains("first.json (2:8)</a>: Expected value."));
-        assertTrue(content, content.contains("second.json (1:4)</a>: Expected value."));
-        assertEmpty(notifications.get(0).getActions());
+        assertTrue(content, content.contains("first.json (2:8): Expected value."));
+        assertTrue(content, content.contains("second.json (1:4): Expected value."));
+        assertEquals(2, notifications.get(0).getActions().size());
     }
 
     public void testTooDeeplyNestedFileDoesNotStopSortingOthers() {
@@ -266,7 +266,7 @@ public class PluginActionsTest extends BasePlatformTestCase {
 
         assertEquals(1, notifications.size());
         String content = notifications.get(0).getContent();
-        assertTrue(content, content.endsWith("huge.json</a>: File is too large."));
+        assertTrue(content, content.endsWith("huge.json: File is too large."));
     }
 
     public void testNotificationListsAllFiles() {
@@ -280,7 +280,7 @@ public class PluginActionsTest extends BasePlatformTestCase {
         assertEquals(1, notifications.size());
         String[] lines = notifications.get(0).getContent().split("<br>");
         assertEquals(7, lines.length);
-        assertEmpty(notifications.get(0).getActions());
+        assertEquals(7, notifications.get(0).getActions().size());
     }
 
     public void testValidAndBlankFilesAreNotReported() {
